@@ -114,10 +114,11 @@ const crumbList = crumbs.length > 0;
           {
             viewer && (
               <details class="pj-menu pj-user-menu" data-menu>
-                <summary class="pj-icon-btn" aria-label={viewer.displayName} title={viewer.displayName}>
+                <summary class="pj-icon-btn" title={viewer.displayName}>
                   <span class="pj-avatar" aria-hidden="true">
                     {initials(viewer.displayName)}
                   </span>
+                  <span class="pj-sr-only">{viewer.displayName}</span>
                 </summary>
                 <div class="pj-menu__panel">
                   <div class="pj-user-menu__who">

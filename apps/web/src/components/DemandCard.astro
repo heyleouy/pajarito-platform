@@ -49,8 +49,12 @@ const activity =
           </a>
         </H>
         <small>
-          {d.neighborhood}, {d.city}
+          <span class="pj-num">{demandRef(d.ref)}</span> · {d.neighborhood}, {d.city}
           {beds ? ` · ${beds}` : ''}
+        </small>
+        <small class="pj-demand__privacy">
+          <Icon name="eye-off" size={12} />
+          {showPublisher ? `${t('demand.confidentialClient')} · ${t.dyn(`taxonomy.category.${d.publisher_category}`)}` : t('demand.confidentialClient')}
         </small>
       </div>
       <span class="pj-demand__budget pj-money">{formatBudget(d.budget_min, d.budget_max, d.currency, locale, t('demand.upTo'))}</span>

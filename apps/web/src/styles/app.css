@@ -1042,9 +1042,15 @@ main:focus {
 }
 .pj-demand--row .pj-demand__place h3 a,
 .pj-demand--row .pj-demand__place small {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.pj-demand--row .pj-demand__privacy svg {
+  display: inline-block;
+  margin-right: 4px;
+  vertical-align: -2px;
 }
 .pj-demand--row .pj-demand__budget {
   font-size: var(--pj-text-sm);
@@ -1114,6 +1120,9 @@ main:focus {
   }
   .pj-demand--row .pj-demand__place {
     grid-area: place;
+  }
+  .pj-demand--row .pj-demand__place h3 a {
+    white-space: normal;
   }
   .pj-demand--row .pj-demand__budget {
     grid-area: budget;
