@@ -27,11 +27,11 @@ for (const c of CASES) {
       await expect(bottom).toBeHidden();
       await expect(sidebar).toBeVisible();
       const w = await sidebar.evaluate((el) => el.getBoundingClientRect().width);
-      // sidebar 248px · compact sidebar 216px · rail 76px (tokens.layout)
-      if (c.nav === 'sidebar') expect(w).toBeGreaterThan(240);
+      // full sidebar is wider than the compact one (216px), the rail is narrow (76px); exact widths vary by concept
+      if (c.nav === 'sidebar') expect(w).toBeGreaterThan(224);
       else if (c.nav === 'compact') {
         expect(w).toBeGreaterThan(180);
-        expect(w).toBeLessThan(240);
+        expect(w).toBeLessThan(224);
       } else expect(w).toBeLessThan(120);
     }
     await context.close();

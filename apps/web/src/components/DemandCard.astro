@@ -23,6 +23,8 @@ const H = `h${headingLevel}`;
 const historical = d.status === 'closed' || d.status === 'archived';
 const beds = d.bedrooms_min === null ? '—' : d.bedrooms_min === 0 ? t('demand.studio') : d.bedrooms_min >= 4 ? `${d.bedrooms_min}+` : String(d.bedrooms_min);
 const title = t('demand.detailTitle', { type: t.dyn(`taxonomy.propertyType.${d.property_type}`), neighborhood: d.neighborhood });
+const at = title.indexOf(d.neighborhood);
+const [titleBefore, titleAfter] = at < 0 ? [`${title} `, ''] : [title.slice(0, at), title.slice(at + d.neighborhood.length)];
 const typeLabel = t.dyn(`taxonomy.propertyType.${d.property_type}`);
 const purpose = d.purpose ? t.dyn(`taxonomy.purpose.${d.purpose}`) : '—';
 const stage = d.development_stage ? t.dyn(`taxonomy.stage.${d.development_stage}`) : '—';
@@ -40,7 +42,9 @@ const proposals = d.my_proposal_status
 <article class:list={['pj-demand', { 'pj-demand--closed': historical }]} aria-current={current ? 'true' : undefined} data-demand-id={d.id}>
   <span class="pj-demand__ref pj-num">{demandRef(d.ref)}</span>
   <H>
-    <a class="pj-demand__link" href={href} data-demand-link aria-label={title}>{d.neighborhood}</a>
+    <a class="pj-demand__link" href={href} data-demand-link
+      >{titleBefore ? <span class="pj-sr-only">{titleBefore}</span> : null}{d.neighborhood}{titleAfter ? <span class="pj-sr-only">{titleAfter}</span> : null}</a
+    >
     {d.is_mine ? <span class="pj-demand__mine">{t('demand.mine')}</span> : null}
   </H>
   <span class="pj-demand__type">{typeLabel}</span>
@@ -69,4 +73,5 @@ const proposals = d.my_proposal_status
   <span class="pj-demand__sub">
     {typeLabel} · {purpose} · {when}
   </span>
+  <span class="pj-sr-only">{t('demand.confidentialClient')} · {t.dyn(`taxonomy.category.${d.publisher_category}`)}</span>
 </article>
