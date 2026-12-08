@@ -31,20 +31,24 @@ const facts = [
 ---
 
 <div class="pj-demand-hero">
-  <div class="pj-row pj-between">
-    <span class="pj-eyebrow pj-num"
-      >{
-        [d.ref ? demandRef(d.ref) : null, d.published_at ? t('demand.publishedAgo', { ago: formatRelative(d.published_at, locale) }) : null]
-          .filter(Boolean)
-          .join(' · ')
-      }</span
-    >
-    <StatusBadge kind="demand" status={d.status} />
-  </div>
-  {headingLevel === 1 ? <h1 class="pj-h1">{title}</h1> : headingLevel === 2 ? <h2 class="pj-h2">{title}</h2> : <h3 class="pj-h2">{title}</h3>}
-  <div>
-    <span class="pj-subtle">{t('demand.fields.budget')} · {t.dyn(`taxonomy.operation.purchase`)}</span>
-    <div class="pj-demand-hero__budget pj-money">{formatBudget(d.budget_min, d.budget_max, d.currency, locale, t('demand.upTo'))}</div>
+  <div class="pj-demand-hero__top">
+    <div class="pj-demand-hero__id">
+      <div class="pj-row" style="--pj-row-gap: var(--pj-space-2)">
+        <span class="pj-eyebrow pj-num"
+          >{
+            [d.ref ? demandRef(d.ref) : null, d.published_at ? t('demand.publishedAgo', { ago: formatRelative(d.published_at, locale) }) : null]
+              .filter(Boolean)
+              .join(' · ')
+          }</span
+        >
+        <StatusBadge kind="demand" status={d.status} />
+      </div>
+      {headingLevel === 1 ? <h1 class="pj-h1">{title}</h1> : headingLevel === 2 ? <h2 class="pj-h2">{title}</h2> : <h3 class="pj-h2">{title}</h3>}
+    </div>
+    <div class="pj-demand-hero__amount">
+      <span class="pj-subtle">{t('demand.fields.budget')} · {t.dyn(`taxonomy.operation.purchase`)}</span>
+      <div class="pj-demand-hero__budget pj-money">{formatBudget(d.budget_min, d.budget_max, d.currency, locale, t('demand.upTo'))}</div>
+    </div>
   </div>
   {
     (d.status === 'closed' || d.status === 'archived') && (

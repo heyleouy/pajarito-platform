@@ -1,0 +1,59 @@
+---
+/**
+ * ⌘K command palette. A native <dialog> whose items are plain links to existing routes, and whose
+ * form is the Discover search (GET /app/discover?q=). palette.ts adds the shortcut, filtering,
+ * arrow-key movement and the demands listed on the current page.
+ */
+import Icon, { type IconName } from './Icon.astro';
+import type { TKey } from '@pajarito/domain/i18n';
+
+interface Props {
+  commands: { href: string; label: TKey; icon: IconName }[];
+}
+const { commands } = Astro.props;
+const { t } = Astro.locals;
+---
+
+<dialog class="pj-dialog pj-cmd" id="cmd-palette" aria-labelledby="cmd-title" data-palette>
+  <h2 id="cmd-title" class="pj-sr-only">{t('palette.title')}</h2>
+  <form class="pj-cmd__field" method="get" action="/app/discover" role="search">
+    <Icon name="search" size={18} />
+    <label class="pj-sr-only" for="cmd-input">{t('discover.searchLabel')}</label>
+    <input
+      class="pj-cmd__input"
+      id="cmd-input"
+      name="q"
+      type="search"
+      autocomplete="off"
+      enterkeyhint="search"
+      placeholder={t('palette.placeholder')}
+      data-palette-input
+    />
+    <button class="pj-kbd" type="button" data-close-dialog aria-label={t('common.close')}>esc</button>
+  </form>
+  <div class="pj-cmd__list" data-palette-list>
+    <p class="pj-cmd__group" data-palette-group="go">{t('palette.goTo')}</p>
+    <ul class="pj-cmd__items" data-palette-commands>
+      {
+        commands.map((c) => (
+          <li>
+            <a class="pj-cmd__item" href={c.href} data-palette-item>
+              <Icon name={c.icon} size={16} />
+              <span>{t(c.label)}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="pj-cmd__group" data-palette-group="demands" hidden>{t('palette.onPage')}</p>
+    <ul class="pj-cmd__items" data-palette-demands></ul>
+    <a class="pj-cmd__item pj-cmd__item--search" href="/app/discover" data-palette-search data-template={t('palette.searchFor', { q: '%q%' })} hidden>
+      <Icon name="search" size={16} /><span></span>
+    </a>
+    <p class="pj-cmd__empty" data-palette-empty hidden>{t('palette.empty')}</p>
+  </div>
+  <div class="pj-cmd__foot">
+    <span>{t('palette.hint')}</span>
+    <span>{t('palette.footer')}</span>
+  </div>
+</dialog>

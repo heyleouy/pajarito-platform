@@ -1,6 +1,6 @@
 ---
 /**
- * Discover filters. Rendered twice (desktop pane + mobile sheet) with distinct id prefixes.
+ * Discover filters. Rendered in the Filters dialog (the id prefix keeps ids unique if it is rendered more than once).
  * Plain GET form: every filter state is a shareable URL.
  */
 import { BEDROOM_CHOICES, CURRENCIES, DEMAND_PURPOSES, DEVELOPMENT_STAGES, PERIODS, PROPERTY_TYPES, type SearchFilters } from '@pajarito/domain';
@@ -20,7 +20,7 @@ const counts = new Map(neighborhoods.map((n) => [n.neighborhood, n.active_count]
   {f.q && <input type="hidden" name="q" value={f.q} />}
   {f.sort !== 'recent' && <input type="hidden" name="sort" value={f.sort} />}
 
-  {/* Scope is chosen with the tabs above the results; keep it when applying filters. */}
+  {/* Scope is chosen with the chips above the results; keep it when applying filters. */}
   {f.scope !== 'active' && <input type="hidden" name="scope" value={f.scope} />}
 
   <fieldset class="pj-fieldset">
