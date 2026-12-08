@@ -18,6 +18,7 @@ const en = {
     edit: 'Edit',
     close: 'Close',
     search: 'Search',
+    quickSearch: 'Quick search',
     clear: 'Clear',
     clearAll: 'Clear all',
     apply: 'Apply',
@@ -368,6 +369,7 @@ const en = {
     period: { any: 'Any date', '24h': 'Last 24 hours', '48h': 'Last 2 days', '7d': 'Last 7 days', '30d': 'Last 30 days', custom: 'Custom range' },
     sort: { recent: 'Most recent', oldest: 'Oldest', budget_desc: 'Highest budget', budget_asc: 'Lowest budget', relevance: 'Relevance' },
     sortLabel: 'Sort by',
+    columns: { property: 'Property', budget: 'Budget', purposeStage: 'Purpose / stage', published: 'Published' },
     filterLabels: {
       scope: 'Status',
       neighborhood: 'Neighborhood',

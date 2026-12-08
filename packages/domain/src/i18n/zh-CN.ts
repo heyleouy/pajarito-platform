@@ -18,6 +18,7 @@ const zh = {
     edit: '编辑',
     close: '关闭',
     search: '搜索',
+    quickSearch: '全局搜索',
     clear: '清除',
     clearAll: '全部清除',
     apply: '应用',
@@ -353,6 +354,7 @@ const zh = {
     period: { any: '任意日期', '24h': '最近 24 小时', '48h': '最近 2 天', '7d': '最近 7 天', '30d': '最近 30 天', custom: '自定义范围' },
     sort: { recent: '最新发布', oldest: '最早发布', budget_desc: '预算从高到低', budget_asc: '预算从低到高', relevance: '相关度' },
     sortLabel: '排序方式',
+    columns: { property: '区域与房产', budget: '预算', purposeStage: '用途 / 阶段', published: '发布时间' },
     filterLabels: {
       scope: '状态',
       neighborhood: '区域',

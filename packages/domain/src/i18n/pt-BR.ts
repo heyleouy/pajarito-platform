@@ -18,6 +18,7 @@ const pt = {
     edit: 'Editar',
     close: 'Fechar',
     search: 'Buscar',
+    quickSearch: 'Busca global',
     clear: 'Limpar',
     clearAll: 'Limpar tudo',
     apply: 'Aplicar',
@@ -375,6 +376,7 @@ const pt = {
     },
     sort: { recent: 'Mais recentes', oldest: 'Mais antigos', budget_desc: 'Maior orçamento', budget_asc: 'Menor orçamento', relevance: 'Relevância' },
     sortLabel: 'Ordenar por',
+    columns: { property: 'Região e imóvel', budget: 'Orçamento', purposeStage: 'Finalidade / etapa', published: 'Publicado' },
     filterLabels: {
       scope: 'Status',
       neighborhood: 'Bairro',

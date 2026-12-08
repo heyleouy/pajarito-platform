@@ -16,6 +16,7 @@ const es = {
     edit: 'Editar',
     close: 'Cerrar',
     search: 'Buscar',
+    quickSearch: 'Búsqueda global',
     clear: 'Limpiar',
     clearAll: 'Limpiar todo',
     apply: 'Aplicar',
@@ -373,6 +374,7 @@ const es = {
     },
     sort: { recent: 'Más recientes', oldest: 'Más antiguos', budget_desc: 'Mayor presupuesto', budget_asc: 'Menor presupuesto', relevance: 'Relevancia' },
     sortLabel: 'Ordenar por',
+    columns: { property: 'Zona y propiedad', budget: 'Presupuesto', purposeStage: 'Finalidad / etapa', published: 'Publicado' },
     filterLabels: {
       scope: 'Estado',
       neighborhood: 'Barrio',

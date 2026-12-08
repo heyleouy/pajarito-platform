@@ -183,9 +183,16 @@ if (f.period !== 'any') chips.push({ label: t(`discover.period.${f.period}`), hr
             </div>
           </State>
         ) : (
-          <div class="pj-discover-results" data-results>
+          <div class="pj-discover-results pj-demand-table" data-results>
+            <div class="pj-demand-cols" aria-hidden="true">
+              <span>{t('discover.columns.property')}</span>
+              <span>{t('discover.columns.budget')}</span>
+              <span>{t('discover.columns.purposeStage')}</span>
+              <span>{t('discover.columns.published')}</span>
+              <span />
+            </div>
             {results.map((d) => (
-              <DemandCard demand={d} current={selected?.id === d.id} />
+              <DemandCard demand={d} current={selected?.id === d.id} row />
             ))}
           </div>
         )

@@ -124,6 +124,11 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
           }
         </div>
         <div class="pj-topbar__actions">
+          <a class="pj-cmd" href="/app/discover" data-open-dialog="palette" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">
+            <Icon name="search" />
+            <span>{t('common.quickSearch')}</span>
+            <kbd aria-hidden="true">⌘K</kbd>
+          </a>
           <ThemeToggle />
           <a
             class="pj-icon-btn"
@@ -155,6 +160,42 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
       }
     </nav>
   </div>
+  <dialog class="pj-dialog pj-palette" id="palette" aria-label={t('common.quickSearch')}>
+    <form class="pj-palette__form" method="get" action="/app/discover" role="search">
+      <div class="pj-search">
+        <Icon name="search" />
+        <label class="pj-sr-only" for="palette-q">{t('discover.searchLabel')}</label>
+        <input
+          class="pj-input"
+          id="palette-q"
+          name="q"
+          type="search"
+          placeholder={t('discover.searchPlaceholder')}
+          autocomplete="off"
+          enterkeyhint="search"
+          data-palette-input
+        />
+      </div>
+      <button class="pj-icon-btn" type="button" data-close-dialog aria-label={t('common.close')}><Icon name="x" /></button>
+    </form>
+    <ul class="pj-palette__list" data-palette-list>
+      {
+        [
+          ...nav,
+          ...(viewer?.isAdmin ? [{ href: '/admin', label: 'nav.admin' as TKey, icon: 'shield-user' as IconName }] : []),
+          { href: '/app/demands/new', label: 'nav.publish' as TKey, icon: 'plus' as IconName },
+        ].map((item) => (
+          <li>
+            <a href={item.href}>
+              <Icon name={item.icon} />
+              <span>{t(item.label)}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </dialog>
   <Toast />
   <script src="../scripts/enhance.ts"></script>
+  <script src="../scripts/palette.ts"></script>
 </BaseLayout>
