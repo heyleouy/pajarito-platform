@@ -45,6 +45,12 @@ const pt = {
     offline: 'Sem conexão. Mostramos as últimas informações carregadas; as ações são habilitadas quando você reconectar.',
     breadcrumb: 'Caminho de navegação',
     primaryNav: 'Navegação principal',
+    globalSearch: 'Busca global',
+    globalSearchPlaceholder: 'Busque por região, tipo ou referência',
+    goTo: 'Ir para',
+    searchDemandsFor: 'Buscar pedidos de “{q}”',
+    noMatches: 'Sem resultados.',
+    accountMenu: 'Conta e sessão',
     unreadCount: { one: '{count} não lida', other: '{count} não lidas' },
   },
   nav: {

@@ -4,10 +4,10 @@ import { expect, pageAs, test } from './fixtures';
 const CASES = [
   { width: 320, nav: 'bottom' },
   { width: 390, nav: 'bottom' },
-  { width: 768, nav: 'rail' },
-  { width: 1024, nav: 'compact' },
-  { width: 1280, nav: 'sidebar' },
-  { width: 1920, nav: 'sidebar' },
+  { width: 768, nav: 'dock' },
+  { width: 1024, nav: 'dock' },
+  { width: 1280, nav: 'dock' },
+  { width: 1920, nav: 'dock' },
 ] as const;
 
 for (const c of CASES) {
@@ -18,22 +18,16 @@ for (const c of CASES) {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow, `${path} overflows by ${overflow}px`).toBeLessThanOrEqual(0);
     }
+    // Floating pill: five primary destinations below 768px, every destination from 768px.
     const bottom = page.locator('.pj-bottom-nav');
-    const sidebar = page.locator('.pj-sidebar');
-    if (c.nav === 'bottom') {
-      await expect(bottom).toBeVisible();
-      await expect(sidebar).toBeHidden();
-    } else {
-      await expect(bottom).toBeHidden();
-      await expect(sidebar).toBeVisible();
-      const w = await sidebar.evaluate((el) => el.getBoundingClientRect().width);
-      // sidebar 248px · compact sidebar 216px · rail 76px (tokens.layout)
-      if (c.nav === 'sidebar') expect(w).toBeGreaterThan(240);
-      else if (c.nav === 'compact') {
-        expect(w).toBeGreaterThan(180);
-        expect(w).toBeLessThan(240);
-      } else expect(w).toBeLessThan(120);
-    }
+    const dock = page.locator('.pj-dock');
+    const visible = c.nav === 'bottom' ? bottom : dock;
+    await expect(visible).toBeVisible();
+    await expect(c.nav === 'bottom' ? dock : bottom).toBeHidden();
+    const box = (await visible.boundingBox())!;
+    expect(Math.abs(box.x + box.width / 2 - c.width / 2)).toBeLessThanOrEqual(1);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(c.width);
     await context.close();
   });
 }
@@ -51,7 +45,7 @@ test('mobile: filters open in a bottom sheet and apply', async ({ browser }) => 
 });
 
 for (const width of [1024, 1440]) {
-  test(`desktop ${width}: a card opens in a right-hand drawer that closes and fits`, async ({ browser }) => {
+  test(`desktop ${width}: a card opens in a centered modal that closes and fits`, async ({ browser }) => {
     const { page, context } = await pageAs(browser, 'b', { viewport: { width, height: 900 } });
     await page.goto('/app/discover');
     const link = page.locator('.pj-demand a[data-demand-link]').first();
@@ -61,11 +55,13 @@ for (const width of [1024, 1440]) {
     await expect(drawer).toBeVisible();
     await expect(page).toHaveURL(/selected=/);
     await expect(drawer.locator('h3').first()).toHaveText(title);
-    // Drawer is anchored to the right edge and its content never scrolls sideways.
-    // (polls past the slide-in animation)
+    // The modal is centered and inside the viewport (polls past the open animation).
     await expect
-      .poll(async () => Math.round(((await drawer.boundingBox()) ?? { x: 0, width: 0 }).x + ((await drawer.boundingBox()) ?? { width: 0 }).width))
-      .toBe(width);
+      .poll(async () => {
+        const box = (await drawer.boundingBox()) ?? { x: 0, width: 0 };
+        return Math.abs(box.x + box.width / 2 - width / 2) <= 1 && box.x >= 0 && box.x + box.width <= width;
+      })
+      .toBe(true);
     const body = drawer.locator('[data-drawer-body]');
     expect(await body.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
     await page.keyboard.press('Escape');
@@ -75,10 +71,13 @@ for (const width of [1024, 1440]) {
   });
 }
 
-test('filter panel content stays inside the panel', async ({ browser }) => {
+test('filters dialog content stays inside the dialog', async ({ browser }) => {
   const { page, context } = await pageAs(browser, 'b', { viewport: { width: 1280, height: 900 } });
   await page.goto('/app/discover');
-  const overflow = await page.locator('.pj-filters-pane').evaluate((pane) => {
+  await page.getByRole('link', { name: /Filtros/ }).click();
+  const sheet = page.locator('#filters-sheet');
+  await expect(sheet).toBeVisible();
+  const overflow = await sheet.evaluate((pane) => {
     const right = pane.getBoundingClientRect().right;
     return Math.max(0, ...[...pane.querySelectorAll('*')].map((el) => el.getBoundingClientRect().right - right));
   });

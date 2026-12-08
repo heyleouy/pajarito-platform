@@ -43,6 +43,12 @@ const es = {
     offline: 'Sin conexión. Mostramos la última información cargada; las acciones se habilitan al reconectar.',
     breadcrumb: 'Ruta de navegación',
     primaryNav: 'Navegación principal',
+    globalSearch: 'Búsqueda global',
+    globalSearchPlaceholder: 'Buscá por zona, tipo o referencia',
+    goTo: 'Ir a',
+    searchDemandsFor: 'Buscar pedidos de “{q}”',
+    noMatches: 'Sin coincidencias.',
+    accountMenu: 'Cuenta y sesión',
     unreadCount: { one: '{count} sin leer', other: '{count} sin leer' },
   },
   nav: {

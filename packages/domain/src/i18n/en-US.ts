@@ -45,6 +45,12 @@ const en = {
     offline: 'You’re offline. Showing the last loaded information; actions are enabled when you reconnect.',
     breadcrumb: 'Breadcrumb',
     primaryNav: 'Primary navigation',
+    globalSearch: 'Global search',
+    globalSearchPlaceholder: 'Search by area, type or reference',
+    goTo: 'Go to',
+    searchDemandsFor: 'Search demands for “{q}”',
+    noMatches: 'No matches.',
+    accountMenu: 'Account and session',
     unreadCount: { one: '{count} unread', other: '{count} unread' },
   },
   nav: {

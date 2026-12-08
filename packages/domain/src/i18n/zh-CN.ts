@@ -45,6 +45,12 @@ const zh = {
     offline: '当前离线。显示的是上次加载的信息；重新连接后即可进行操作。',
     breadcrumb: '导航路径',
     primaryNav: '主导航',
+    globalSearch: '全局搜索',
+    globalSearchPlaceholder: '按区域、类型或编号搜索',
+    goTo: '前往',
+    searchDemandsFor: '搜索“{q}”相关需求',
+    noMatches: '没有匹配项。',
+    accountMenu: '账户与会话',
     unreadCount: { one: '{count} 条未读', other: '{count} 条未读' },
   },
   nav: {

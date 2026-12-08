@@ -31,41 +31,24 @@ const title = t('demand.detailTitle', { type: t.dyn(`taxonomy.propertyType.${d.p
 ---
 
 <article class:list={['pj-demand', { 'pj-demand--closed': historical }]} aria-current={current ? 'true' : undefined} data-demand-id={d.id}>
-  <div class="pj-demand__meta">
-    <span class="pj-num">{demandRef(d.ref)} · {d.published_at ? formatRelative(d.published_at, locale) : t('taxonomy.demandStatus.draft')}</span>
-    <StatusBadge kind="demand" status={d.status} />
-  </div>
   <div class="pj-demand__title">
     <H><a class="pj-demand__link" href={href} data-demand-link>{title}</a></H>
-    <span class="pj-demand__budget pj-money">{formatBudget(d.budget_min, d.budget_max, d.currency, locale, t('demand.upTo'))}</span>
+    <span class="pj-demand__sub pj-num"><span class="pj-demand__ref">{demandRef(d.ref)} · </span>{[d.city, beds].filter(Boolean).join(' · ')}</span>
   </div>
-  <div class="pj-demand__facts">
-    <span class="pj-tag"><Icon name="map-pin" size={16} />{d.neighborhood}, {d.city}</span>
-    {
-      beds && (
-        <span class="pj-tag">
-          <Icon name="bed" size={16} />
-          {beds}
-        </span>
-      )
-    }
-    {
-      d.purpose && (
-        <span class="pj-tag">
-          <Icon name="target" size={16} />
-          {t.dyn(`taxonomy.purpose.${d.purpose}`)}
-        </span>
-      )
-    }
-    {
-      d.development_stage && (
-        <span class="pj-tag">
-          <Icon name="layers" size={16} />
-          {t.dyn(`taxonomy.stage.${d.development_stage}`)}
-        </span>
-      )
-    }
+  <div class="pj-demand__time">
+    <span>{d.published_at ? formatRelative(d.published_at, locale) : t('taxonomy.demandStatus.draft')}</span>
+    <StatusBadge kind="demand" status={d.status} />
   </div>
+  <span class="pj-demand__budget pj-money">{formatBudget(d.budget_min, d.budget_max, d.currency, locale, t('demand.upTo'))}</span>
+  <Icon name="arrow-right" size={16} class="pj-demand__arrow" />
+  {
+    (d.purpose || d.development_stage) && (
+      <div class="pj-demand__facts">
+        {d.purpose && <span>{t.dyn(`taxonomy.purpose.${d.purpose}`)}</span>}
+        {d.development_stage && <span>{t.dyn(`taxonomy.stage.${d.development_stage}`)}</span>}
+      </div>
+    )
+  }
   <div class="pj-demand__foot">
     <span class="pj-tag"
       ><Icon name="eye-off" size={14} />{
