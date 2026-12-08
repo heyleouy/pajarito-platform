@@ -1,6 +1,6 @@
 ---
 /**
- * Authenticated shell (Pacific Native). Glass masthead (brand, breadcrumbs, global search, appearance, alerts, account)
+ * Authenticated shell (Pacific Native). Glass masthead (brand, breadcrumbs, publish from 768px, global search, appearance, alerts, account)
  * and a floating navigation pill: every destination from 768px, the five primary ones (Home, Discover, Publish,
  * Proposals, Profile) below.
  */
@@ -72,10 +72,14 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
           }
         </div>
         <div class="pj-topbar__actions">
-          <a class="pj-cmd-trigger" href="/app/discover" data-open-dialog="command-palette" aria-haspopup="dialog" aria-label={t('common.globalSearch')}>
+          <a class="pj-btn pj-btn--primary pj-topbar__publish" href="/app/demands/new" aria-current={current(/^\/app\/demands\/new/)}>
+            <Icon name="plus" size={18} />
+            <span class="pj-topbar__publish-label">{t('nav.publish')}</span>
+          </a>
+          <a class="pj-cmd-trigger" href="/app/discover" data-open-dialog="command-palette" aria-haspopup="dialog">
             <Icon name="search" size={18} />
             <span class="pj-cmd-trigger__label">{t('common.globalSearch')}</span>
-            <kbd class="pj-kbd">⌘ K</kbd>
+            <kbd class="pj-kbd" aria-hidden="true">⌘ K</kbd>
           </a>
           <ThemeToggle />
           <a
@@ -89,19 +93,16 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
           {
             viewer && (
               <details class="pj-menu" data-menu>
-                <summary class="pj-icon-btn pj-icon-btn--bordered" aria-label={t('common.accountMenu')} title={t('common.accountMenu')}>
+                <summary class="pj-icon-btn pj-icon-btn--bordered" title={t('common.accountMenu')}>
                   <span class="pj-avatar pj-avatar--sm" aria-hidden="true">
                     {initials(viewer.displayName)}
                   </span>
+                  <span class="pj-sr-only">{t('common.accountMenu')}</span>
                 </summary>
                 <div class="pj-menu__panel">
                   <p class="pj-menu__label">
                     {viewer.displayName} · {t(`taxonomy.category.${viewer.category}` as TKey)}
                   </p>
-                  <a class="pj-menu__item" href="/app/demands/new">
-                    <Icon name="plus" size={16} />
-                    <span>{t('dashboard.quickPublish')}</span>
-                  </a>
                   <a class="pj-menu__item" href="/app/profile">
                     <Icon name="user" size={16} />
                     <span>{t('nav.account')}</span>

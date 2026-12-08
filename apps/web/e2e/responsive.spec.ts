@@ -28,6 +28,11 @@ for (const c of CASES) {
     expect(Math.abs(box.x + box.width / 2 - c.width / 2)).toBeLessThanOrEqual(1);
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(c.width);
+    // Every destination is reachable: no link is clipped out of the pill.
+    for (const link of await visible.getByRole('link').all()) {
+      const b = (await link.boundingBox())!;
+      expect(b.x >= box.x && b.x + b.width <= box.x + box.width, `${await link.innerText()} is clipped`).toBe(true);
+    }
     await context.close();
   });
 }
