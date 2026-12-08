@@ -60,7 +60,9 @@ const pt = {
     profile: 'Perfil',
     admin: 'Administração',
     workspace: 'Espaço de trabalho',
+    quickViews: 'Vistas rápidas',
   },
+  palette: { open: 'Ir para…', title: 'Ir para', placeholder: 'Saltar para uma página ou ação…', empty: 'Sem resultados', pages: 'Páginas', actions: 'Ações' },
   landing: {
     eyebrow: 'Rede profissional privada · Piloto por convite',
     title: 'A demanda imobiliária, visível e organizada.',
@@ -395,6 +397,7 @@ const pt = {
     detailTitle: 'Detalhes do pedido',
     activeFilters: 'Filtros ativos',
     removeFilter: 'Remover filtro {label}',
+    cols: { ref: 'Ref.', demand: 'Pedido' },
   },
   myDemands: {
     title: 'Meus pedidos',

@@ -60,7 +60,9 @@ const en = {
     profile: 'Profile',
     admin: 'Administration',
     workspace: 'Workspace',
+    quickViews: 'Quick views',
   },
+  palette: { open: 'Go to…', title: 'Go to', placeholder: 'Jump to a page or action…', empty: 'No matches', pages: 'Pages', actions: 'Actions' },
   landing: {
     eyebrow: 'Private professional network · Invitation-only pilot',
     title: 'Real estate demand, visible and organized.',
@@ -388,6 +390,7 @@ const en = {
     detailTitle: 'Demand details',
     activeFilters: 'Active filters',
     removeFilter: 'Remove filter {label}',
+    cols: { ref: 'Ref.', demand: 'Demand' },
   },
   myDemands: {
     title: 'My demands',

@@ -62,57 +62,58 @@ if (f.period !== 'any') chips.push({ label: t(`discover.period.${f.period}`), hr
 ---
 
 <AppLayout title={t('nav.discover')} crumbs={[{ label: t('nav.discover') }]} wide>
-  <div class="pj-page-head">
+  <div class="pj-page-head pj-page-head--dense">
     <div>
       <h1 class="pj-h1">{t('discover.title')}</h1>
       <p>{t('discover.lead')}</p>
     </div>
   </div>
 
-  <form method="get" action="/app/discover" class="pj-discover-bar" role="search">
-    <div class="pj-discover-bar__search">
-      <label class="pj-sr-only" for="q">{t('discover.searchLabel')}</label>
-      <div class="pj-search">
-        <Icon name="search" />
-        <input
-          class="pj-input"
-          id="q"
-          name="q"
-          type="search"
-          value={f.q}
-          placeholder={t('discover.searchPlaceholder')}
-          autocomplete="off"
-          enterkeyhint="search"
-        />
+  <div class="pj-discover-toolbar">
+    <nav class="pj-tabs pj-scope-tabs" aria-label={t('discover.filterLabels.scope')}>
+      {
+        (['active', 'historical', 'all'] as const).map((s) => (
+          <a class="pj-tab" href={`/app/discover${toQueryString(f, { scope: s, page: 1 })}`} aria-current={f.scope === s ? 'page' : undefined}>
+            {t(`discover.scope.${s}`)}
+          </a>
+        ))
+      }
+    </nav>
+    <form method="get" action="/app/discover" class="pj-discover-bar" role="search">
+      <div class="pj-discover-bar__search">
+        <label class="pj-sr-only" for="q">{t('discover.searchLabel')}</label>
+        <div class="pj-search">
+          <Icon name="search" />
+          <input
+            class="pj-input"
+            id="q"
+            name="q"
+            type="search"
+            value={f.q}
+            placeholder={t('discover.searchPlaceholder')}
+            autocomplete="off"
+            enterkeyhint="search"
+          />
+        </div>
+        {/* Preserve current filters when searching. */}
+        {f.hood.map((h) => <input type="hidden" name="hood" value={h} />)}
+        {f.type.map((v) => <input type="hidden" name="type" value={v} />)}
+        {f.purpose.map((v) => <input type="hidden" name="purpose" value={v} />)}
+        {f.stage.map((v) => <input type="hidden" name="stage" value={v} />)}
+        {f.min !== null && <input type="hidden" name="min" value={f.min} />}
+        {f.max !== null && <input type="hidden" name="max" value={f.max} />}
+        {f.beds !== null && <input type="hidden" name="beds" value={f.beds} />}
+        {f.period !== 'any' && <input type="hidden" name="period" value={f.period} />}
+        {f.from && <input type="hidden" name="from" value={f.from} />}
+        {f.to && <input type="hidden" name="to" value={f.to} />}
+        {f.scope !== 'active' && <input type="hidden" name="scope" value={f.scope} />}
+        <button class="pj-btn pj-btn--primary pj-hide-mobile" type="submit">{t('common.search')}</button>
       </div>
-      {/* Preserve current filters when searching. */}
-      {f.hood.map((h) => <input type="hidden" name="hood" value={h} />)}
-      {f.type.map((v) => <input type="hidden" name="type" value={v} />)}
-      {f.purpose.map((v) => <input type="hidden" name="purpose" value={v} />)}
-      {f.stage.map((v) => <input type="hidden" name="stage" value={v} />)}
-      {f.min !== null && <input type="hidden" name="min" value={f.min} />}
-      {f.max !== null && <input type="hidden" name="max" value={f.max} />}
-      {f.beds !== null && <input type="hidden" name="beds" value={f.beds} />}
-      {f.period !== 'any' && <input type="hidden" name="period" value={f.period} />}
-      {f.from && <input type="hidden" name="from" value={f.from} />}
-      {f.to && <input type="hidden" name="to" value={f.to} />}
-      {f.scope !== 'active' && <input type="hidden" name="scope" value={f.scope} />}
-      <button class="pj-btn pj-btn--primary pj-hide-mobile" type="submit">{t('common.search')}</button>
-    </div>
-    <a class="pj-btn pj-filters-trigger" href="#filters-sheet" data-open-dialog="filters-sheet" aria-haspopup="dialog">
-      <Icon name="sliders" /><span>{count ? t('discover.filtersWithCount', { count }) : t('discover.filters')}</span>
-    </a>
-  </form>
-
-  <nav class="pj-tabs pj-scope-tabs" aria-label={t('discover.filterLabels.scope')}>
-    {
-      (['active', 'historical', 'all'] as const).map((s) => (
-        <a class="pj-tab" href={`/app/discover${toQueryString(f, { scope: s, page: 1 })}`} aria-current={f.scope === s ? 'page' : undefined}>
-          {t(`discover.scope.${s}`)}
-        </a>
-      ))
-    }
-  </nav>
+      <a class="pj-btn pj-filters-trigger" href="#filters-sheet" data-open-dialog="filters-sheet" aria-haspopup="dialog">
+        <Icon name="sliders" /><span>{count ? t('discover.filtersWithCount', { count }) : t('discover.filters')}</span>
+      </a>
+    </form>
+  </div>
 
   <div class="pj-with-filters">
     <aside class="pj-filters-pane pj-card" aria-label={t('discover.filters')}>
@@ -183,7 +184,17 @@ if (f.period !== 'any') chips.push({ label: t(`discover.period.${f.period}`), hr
             </div>
           </State>
         ) : (
-          <div class="pj-discover-results" data-results>
+          <div class="pj-discover-results pj-demand-list" data-results>
+            <div class="pj-demand-cols" aria-hidden="true">
+              <span>{t('discover.cols.ref')}</span>
+              <span>{t('discover.cols.demand')}</span>
+              <span>{t('discover.filterLabels.budget')}</span>
+              <span>{t('discover.filterLabels.bedrooms')}</span>
+              <span>{t('discover.filterLabels.purpose')}</span>
+              <span>{t('discover.filterLabels.stage')}</span>
+              <span>{t('nav.proposals')}</span>
+              <span>{t('discover.filterLabels.period')}</span>
+            </div>
             {results.map((d) => (
               <DemandCard demand={d} current={selected?.id === d.id} />
             ))}

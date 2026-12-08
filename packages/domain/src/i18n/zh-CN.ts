@@ -60,7 +60,9 @@ const zh = {
     profile: '个人资料',
     admin: '管理',
     workspace: '工作区',
+    quickViews: '快捷视图',
   },
+  palette: { open: '前往…', title: '前往', placeholder: '跳转到页面或操作…', empty: '无匹配结果', pages: '页面', actions: '操作' },
   landing: {
     eyebrow: '私密专业人士网络 · 邀请制试点',
     title: '房地产需求，清晰可见，井然有序。',
@@ -373,6 +375,7 @@ const zh = {
     detailTitle: '需求详情',
     activeFilters: '已启用的筛选',
     removeFilter: '移除筛选：{label}',
+    cols: { ref: '编号', demand: '需求' },
   },
   myDemands: {
     title: '我的需求',

@@ -58,7 +58,9 @@ const es = {
     profile: 'Perfil',
     admin: 'Administración',
     workspace: 'Espacio de trabajo',
+    quickViews: 'Vistas rápidas',
   },
+  palette: { open: 'Ir a…', title: 'Ir a', placeholder: 'Saltar a una página o acción…', empty: 'Sin resultados', pages: 'Páginas', actions: 'Acciones' },
   landing: {
     eyebrow: 'Red profesional privada · Piloto por invitación',
     title: 'La demanda inmobiliaria, visible y ordenada.',
@@ -393,6 +395,7 @@ const es = {
     detailTitle: 'Detalle del pedido',
     activeFilters: 'Filtros activos',
     removeFilter: 'Quitar filtro {label}',
+    cols: { ref: 'Ref.', demand: 'Pedido' },
   },
   myDemands: {
     title: 'Mis pedidos',
