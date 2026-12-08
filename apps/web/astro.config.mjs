@@ -12,6 +12,9 @@ export default defineConfig({
   // trust settings (security.allowedDomains), which made it reject legitimate requests. See docs/DECISIONS.md.
   security: { checkOrigin: false },
   build: { inlineStylesheets: 'never' },
+  // compressHTML drops the space between an expression and a tag ({label} <span>(opcional)</span>
+  // rendered as "Label(opcional)"); keep the source whitespace instead.
+  compressHTML: false,
   devToolbar: { enabled: false },
   vite: {
     envDir: '../..',
