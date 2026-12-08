@@ -49,6 +49,11 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
   <div class="pj-shell">
     <aside class="pj-sidebar" aria-label={t('common.primaryNav')}>
       <Brand href="/app" class="pj-sidebar__brand" />
+      <a class="pj-spotlight-trigger" href="/app/discover" data-open-dialog="spotlight" aria-haspopup="dialog" title={t('common.search')}>
+        <Icon name="search" size={16} />
+        <span class="pj-nav__label">{t('common.search')}</span>
+        <kbd class="pj-kbd pj-nav__label" aria-hidden="true">⌘K</kbd>
+      </a>
       <nav class="pj-nav" aria-label={t('common.primaryNav')}>
         {
           nav.map((item) => (
@@ -155,6 +160,25 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
       }
     </nav>
   </div>
+  <dialog class="pj-dialog pj-spotlight" id="spotlight" aria-label={t('common.search')} data-spotlight>
+    <form method="get" action="/app/discover" role="search" class="pj-spotlight__bar">
+      <Icon name="search" size={18} />
+      <label class="pj-sr-only" for="spotlight-q">{t('discover.searchLabel')}</label>
+      <input id="spotlight-q" name="q" type="search" autocomplete="off" enterkeyhint="search" placeholder={t('discover.searchPlaceholder')} />
+      <button class="pj-kbd" type="button" data-close-dialog aria-label={t('common.close')}>ESC</button>
+    </form>
+    <nav class="pj-spotlight__list" aria-label={t('common.primaryNav')}>
+      {
+        nav.map((item) => (
+          <a class="pj-spotlight__item" href={item.href}>
+            <Icon name={item.icon} size={16} />
+            <span>{t(item.label)}</span>
+          </a>
+        ))
+      }
+    </nav>
+  </dialog>
   <Toast />
   <script src="../scripts/enhance.ts"></script>
+  <script src="../scripts/spotlight.ts"></script>
 </BaseLayout>
