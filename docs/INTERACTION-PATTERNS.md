@@ -60,14 +60,15 @@ Server-side drafts are a separate feature: **Save draft** creates a `draft` dema
 - Also updates a character counter.
 - Advisory only: the server and the database re-check and reject.
 
-## Discover master–detail preview
+## Discover detail drawer
 
-`scripts/discover.ts`, active at ≥ 1280 px:
+`scripts/discover.ts`, active at ≥ 768 px:
 
-- A plain click on a card title fetches `/app/demands/:id?fragment=1` (summary HTML only) into the preview pane, marks the card `aria-current`, and sets `?selected=<id>` with `history.replaceState`.
-- The pane is an `aria-live="polite"` region and gets `aria-busy` while loading.
+- A plain click on a card title opens the `#demand-drawer` dialog (`pj-dialog pj-drawer`) as a modal from the right, fetches `/app/demands/:id?fragment=1` (summary HTML only) into it, marks the card `aria-current`, and sets `?selected=<id>` with `history.replaceState`.
+- The drawer body is an `aria-live="polite"` region and gets `aria-busy` while loading.
+- ×, Esc or the backdrop close it, remove `?selected=` and return focus to the card link.
 - On fetch failure it navigates to the full page. Modifier and non-primary clicks are not intercepted.
-- Without JS, or below 1280 px, the link opens the detail page. A URL with `?selected=` renders the preview server-side.
+- Without JS, or below 768 px, the link opens the detail page. A URL with `?selected=` renders the drawer open server-side.
 
 ## Filters and bottom sheet
 
