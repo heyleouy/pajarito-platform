@@ -99,6 +99,12 @@ if (dialog) {
   }
 
   input.addEventListener('input', refresh);
+  // A filled type=search field swallows the first Escape to clear itself; the palette closes on the first one.
+  dialog.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    dialog.close();
+  });
   dialog.addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     const items = visibleItems();

@@ -27,12 +27,13 @@ const beds =
         ? t('demand.bedroomsPlus', { count: d.bedrooms_min })
         : t('demand.bedrooms', { count: d.bedrooms_min });
 const sub = [
+  t('demand.confidentialClient'),
+  showPublisher ? t.dyn(`taxonomy.category.${d.publisher_category}`) : null,
   beds,
   d.development_stage ? t.dyn(`taxonomy.stage.${d.development_stage}`) : null,
   d.is_mine ? t('demand.mine') : null,
   d.my_proposal_status ? t.dyn(`taxonomy.proposalStatus.${d.my_proposal_status}`) : null,
   historical && d.closed_at ? t('demand.closedOn', { date: formatDate(d.closed_at, locale) }) : t('demand.proposals', { count: Number(d.proposal_count) }),
-  showPublisher ? t.dyn(`taxonomy.category.${d.publisher_category}`) : null,
 ].filter((x): x is string => Boolean(x));
 const title = t('demand.detailTitle', { type: t.dyn(`taxonomy.propertyType.${d.property_type}`), neighborhood: d.neighborhood });
 ---

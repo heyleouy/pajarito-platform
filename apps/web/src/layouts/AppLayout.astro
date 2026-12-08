@@ -35,6 +35,7 @@ const modes: { href: string; label: TKey; match: RegExp; count?: number }[] = [
   { href: '/app/my-demands', label: 'nav.myDemands', match: /^\/app\/(my-demands|demands\/new)/ },
   { href: '/app/proposals', label: 'nav.proposals', match: /^\/app\/proposals/ },
   { href: '/app/connections', label: 'nav.connections', match: /^\/app\/connections/ },
+  ...(viewer?.orgRole === 'org_admin' ? [{ href: '/app/team', label: 'nav.team' as TKey, match: /^\/app\/team/ }] : []),
 ];
 const menu: { href: string; label: TKey; icon: IconName; match: RegExp }[] = [
   { href: '/app/profile', label: 'nav.account', icon: 'user', match: /^\/app\/(profile|settings)/ },
@@ -116,8 +117,9 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
           {
             viewer && (
               <details class="pj-menu pj-hide-mobile" data-menu>
-                <summary class="pj-avatar pj-avatar-btn" aria-label={`${t('palette.account')}: ${viewer.displayName}`} title={viewer.displayName}>
-                  {initials(viewer.displayName)}
+                <summary class="pj-avatar pj-avatar-btn" title={viewer.displayName}>
+                  <span aria-hidden="true">{initials(viewer.displayName)}</span>
+                  <span class="pj-sr-only">{`${t('palette.account')}: ${viewer.displayName}`}</span>
                 </summary>
                 <div class="pj-menu__panel" role="group" aria-label={t('palette.account')}>
                   <div class="pj-menu__who">
