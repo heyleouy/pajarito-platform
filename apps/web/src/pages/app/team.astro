@@ -38,16 +38,16 @@ if (Astro.request.method === 'POST') {
 const team = await db.team.get(supabase);
 ---
 
-<AppLayout title={t('team.title')} crumbs={[{ label: t('account.title'), href: '/app/profile' }, { label: t('team.title') }]} wide>
-  <div class="pj-page-head">
-    <div>
-      <h1 class="pj-h1">{t('team.title')}</h1>
-      <p>{t('team.lead', { organization: team.organization.name })}</p>
-    </div>
-  </div>
+<AppLayout title={t('team.title')} crumbs={[{ label: t('account.title'), href: '/app/profile' }, { label: t('team.title') }]} wide flush>
   <div class="pj-settings-grid">
     <AccountNav />
     <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-6); min-width: 0">
+      <div class="pj-page-head">
+        <div>
+          <h1 class="pj-h1">{t('team.title')}</h1>
+          <p>{t('team.lead', { organization: team.organization.name })}</p>
+        </div>
+      </div>
       <section class="pj-stack" aria-labelledby="members-title">
         <h2 id="members-title" class="pj-h3">{t('team.members')}</h2>
         <TeamMembers members={team.members} editable />

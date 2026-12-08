@@ -78,7 +78,11 @@ for (const width of [1024, 1440]) {
 test('filter panel content stays inside the panel', async ({ browser }) => {
   const { page, context } = await pageAs(browser, 'b', { viewport: { width: 1280, height: 900 } });
   await page.goto('/app/discover');
-  const overflow = await page.locator('.pj-filters-pane').evaluate((pane) => {
+  // Desktop filters live in the Filters sheet (the filter bar shows the active ones as tokens).
+  await page.getByRole('link', { name: /Filtros/ }).click();
+  const panel = page.locator('#filters-sheet');
+  await expect(panel).toBeVisible();
+  const overflow = await panel.evaluate((pane) => {
     const right = pane.getBoundingClientRect().right;
     return Math.max(0, ...[...pane.querySelectorAll('*')].map((el) => el.getBoundingClientRect().right - right));
   });

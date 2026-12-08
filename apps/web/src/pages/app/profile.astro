@@ -100,16 +100,16 @@ const inv = (s: Section, k: string) => (err(s, k) ? 'true' : undefined);
 const canEditOrg = acct.orgRole === 'org_admin';
 ---
 
-<AppLayout title={t('account.title')} crumbs={[{ label: t('account.title') }]}>
-  <div class="pj-page-head">
-    <div>
-      <h1 class="pj-h1">{t('account.title')}</h1>
-      <p>{t('account.lead')}</p>
-    </div>
-  </div>
+<AppLayout title={t('account.title')} crumbs={[{ label: t('account.title') }]} flush>
   <div class="pj-settings-grid">
     <AccountNav />
     <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-5)">
+      <div class="pj-page-head">
+        <div>
+          <h1 class="pj-h1">{t('account.title')}</h1>
+          <p>{t('account.lead')}</p>
+        </div>
+      </div>
       {
         formError && (
           <div class="pj-notice pj-notice--danger" role="alert">

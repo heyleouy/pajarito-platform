@@ -30,15 +30,25 @@ export function formatDateTime(value: string | Date | null | undefined, locale: 
 }
 
 /** "hace 3 horas", "3 hours ago", "há 3 horas", "3小时前". */
-export function formatRelative(value: string | Date, locale: Locale, now: Date = new Date()): string {
+export function formatRelative(value: string | Date, locale: Locale, now: Date = new Date(), style: Intl.RelativeTimeFormatStyle = 'long'): string {
   const diff = (new Date(value).getTime() - now.getTime()) / 1000;
-  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style });
   const abs = Math.abs(diff);
   if (abs < 60) return rtf.format(Math.round(diff), 'second');
   if (abs < 3600) return rtf.format(Math.round(diff / 60), 'minute');
   if (abs < 86400) return rtf.format(Math.round(diff / 3600), 'hour');
   if (abs < 86400 * 30) return rtf.format(Math.round(diff / 86400), 'day');
   return formatDate(value, locale);
+}
+
+export type DayGroup = 'today' | 'yesterday' | 'week' | 'earlier';
+
+const montevideoDay = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Montevideo' }).format(d);
+
+/** Calendar-day bucket (America/Montevideo) used to group dense lists: today, yesterday, the last 7 days, earlier. */
+export function dayGroup(value: string | Date, now: Date = new Date()): DayGroup {
+  const days = Math.round((Date.parse(montevideoDay(now)) - Date.parse(montevideoDay(new Date(value)))) / 86_400_000);
+  return days <= 0 ? 'today' : days === 1 ? 'yesterday' : days < 7 ? 'week' : 'earlier';
 }
 
 export function demandRef(ref: number): string {

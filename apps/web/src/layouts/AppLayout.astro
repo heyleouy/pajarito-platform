@@ -20,8 +20,10 @@ interface Props {
   crumbs?: Crumb[];
   back?: string;
   wide?: boolean;
+  /** List screens: no page padding; the screen supplies its own toolbar and edge-to-edge rows. */
+  flush?: boolean;
 }
-const { title, crumbs = [], back, wide = false } = Astro.props;
+const { title, crumbs = [], back, wide = false, flush = false } = Astro.props;
 const { t, viewer } = Astro.locals;
 const path = Astro.url.pathname;
 
@@ -87,8 +89,9 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
         {
           viewer && (
             <details class="pj-menu" data-menu>
-              <summary class="pj-avatar-btn" aria-label={viewer.displayName} title={viewer.displayName}>
-                {initials(viewer.displayName)}
+              <summary class="pj-avatar-btn" title={viewer.displayName}>
+                <span aria-hidden="true">{initials(viewer.displayName)}</span>
+                <span class="pj-sr-only">{viewer.displayName}</span>
               </summary>
               <div class="pj-menu__panel">
                 <p class="pj-menu__who">
@@ -119,9 +122,9 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
       {t('common.offline')}
     </div>
     <div class="pj-main">
-      <main id="main" class:list={['pj-content', { 'pj-content--wide': wide }]} tabindex="-1">
+      <main id="main" class:list={['pj-content', { 'pj-content--wide': wide, 'pj-content--flush': flush }]} tabindex="-1">
         {
-          crumbs.length > 1 && (
+          crumbs.length > 1 && !flush && (
             <nav aria-label={t('common.breadcrumb')}>
               <ol class="pj-breadcrumbs">
                 {crumbs.map((c, i) => (

@@ -10,15 +10,16 @@ const helpItems = t.list('account.helpItems');
 ---
 
 <AppLayout
+  flush
   title={t('account.sections.preferences')}
   crumbs={[{ label: t('account.title'), href: '/app/profile' }, { label: t('account.sections.preferences') }]}
 >
-  <div class="pj-page-head">
-    <div><h1 class="pj-h1">{t('account.sections.preferences')}</h1></div>
-  </div>
   <div class="pj-settings-grid">
     <AccountNav />
     <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-5)">
+      <div class="pj-page-head">
+        <div><h1 class="pj-h1">{t('account.sections.preferences')}</h1></div>
+      </div>
       <form method="post" action="/api/preferences" class="pj-card pj-form-section" aria-labelledby="h-pref">
         <input type="hidden" name="next" value="/app/settings" />
         <h2 id="h-pref">{t('account.sections.preferences')}</h2>

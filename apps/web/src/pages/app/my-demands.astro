@@ -21,23 +21,20 @@ const counts = Object.fromEntries((Object.keys(TABS) as Tab[]).map((k) => [k, al
 const rows = all.filter((d) => TABS[tab].includes(d.status));
 ---
 
-<AppLayout title={t('myDemands.title')} crumbs={[{ label: t('myDemands.title') }]}>
-  <div class="pj-page-head">
-    <div>
-      <h1 class="pj-h1">{t('myDemands.title')}</h1>
-      <p>{t('myDemands.lead')}</p>
-    </div>
-    <a class="pj-btn pj-btn--primary" href="/app/demands/new"><Icon name="plus" />{t('myDemands.newDemand')}</a>
+<AppLayout title={t('myDemands.title')} crumbs={[{ label: t('myDemands.title') }]} flush>
+  <h1 class="pj-sr-only">{t('myDemands.title')}</h1>
+  <div class="pj-toolbar">
+    <nav class="pj-seg" aria-label={t('myDemands.title')}>
+      {
+        (Object.keys(TABS) as Tab[]).map((k) => (
+          <a class="pj-seg__item" href={`/app/my-demands?tab=${k}`} aria-current={tab === k ? 'page' : undefined}>
+            {t(`myDemands.tabs.${k}`)} <span class="pj-seg__count pj-num">{counts[k]}</span>
+          </a>
+        ))
+      }
+    </nav>
+    <a class="pj-btn pj-btn--primary pj-toolbar__action" href="/app/demands/new"><Icon name="plus" />{t('myDemands.newDemand')}</a>
   </div>
-  <nav class="pj-tabs" aria-label={t('myDemands.title')} style="margin-bottom: var(--pj-space-5)">
-    {
-      (Object.keys(TABS) as Tab[]).map((k) => (
-        <a class="pj-tab" href={`/app/my-demands?tab=${k}`} aria-current={tab === k ? 'page' : undefined}>
-          {t(`myDemands.tabs.${k}`)} <span class="pj-subtle pj-num">{counts[k]}</span>
-        </a>
-      ))
-    }
-  </nav>
   {
     rows.length === 0 ? (
       <State icon="file-text" title={t(`myDemands.empty.${tab}.title`)} body={t(`myDemands.empty.${tab}.body`)}>
@@ -49,9 +46,9 @@ const rows = all.filter((d) => TABS[tab].includes(d.status));
         )}
       </State>
     ) : (
-      <div class="pj-card-list">
+      <div class="pj-rows">
         {rows.map((d) => (
-          <DemandCard demand={d} headingLevel={2} showPublisher={false} />
+          <DemandCard demand={d} headingLevel={2} showPublisher={false} showProposals />
         ))}
       </div>
     )

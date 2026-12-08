@@ -9,12 +9,10 @@ const { t, locale, supabase } = Astro.locals;
 const rows = await db.listConnections(supabase);
 ---
 
-<AppLayout title={t('connection.title')} crumbs={[{ label: t('connection.title') }]}>
-  <div class="pj-page-head">
-    <div>
-      <h1 class="pj-h1">{t('connection.title')}</h1>
-      <p>{t('connection.lead')}</p>
-    </div>
+<AppLayout title={t('connection.title')} crumbs={[{ label: t('connection.title') }]} flush>
+  <div class="pj-toolbar">
+    <h1 class="pj-toolbar__title">{t('connection.title')} <span class="pj-num pj-subtle">{rows.length}</span></h1>
+    <p class="pj-toolbar__note pj-hide-mobile">{t('connection.lead')}</p>
   </div>
   {
     rows.length === 0 ? (
@@ -24,7 +22,7 @@ const rows = await db.listConnections(supabase);
         </a>
       </State>
     ) : (
-      <ul class="pj-card pj-card--flush pj-list pj-list--divided">
+      <ul class="pj-rows pj-list">
         {rows.map((c) => (
           <li>
             <a class="pj-row-link" href={`/app/connections/${c.match_id}`}>
@@ -32,10 +30,13 @@ const rows = await db.listConnections(supabase);
                 {initials(c.counterpart_name)}
               </span>
               <div>
-                <b class="pj-truncate">{c.counterpart_name}</b>
-                <span class="pj-subtle pj-truncate">
-                  {t.dyn(`taxonomy.category.${c.counterpart_category}`)}
-                  {c.counterpart_organization ? ` · ${c.counterpart_organization}` : ''}
+                <span class="pj-truncate">
+                  <b>{c.counterpart_name}</b>
+                  <span class="pj-subtle">
+                    {' · '}
+                    {t.dyn(`taxonomy.category.${c.counterpart_category}`)}
+                    {c.counterpart_organization ? ` · ${c.counterpart_organization}` : ''}
+                  </span>
                 </span>
                 <span class="pj-subtle pj-truncate">
                   <span class="pj-num">{demandRef(c.demand_ref)}</span> · {t.dyn(`taxonomy.propertyType.${c.property_type}`)} · {c.neighborhood} ·{' '}

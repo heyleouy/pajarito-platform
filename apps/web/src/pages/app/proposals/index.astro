@@ -24,33 +24,36 @@ if (demandFilter) rows = rows.filter((r) => r.demand_id === demandFilter);
 const pendingCount = tab === 'pending' ? rows.length : (await db.listProposals(supabase, 'all', 'pending')).length;
 ---
 
-<AppLayout title={t('proposal.title')} crumbs={[{ label: t('proposal.title') }]}>
-  <div class="pj-page-head">
-    <div>
-      <h1 class="pj-h1">{t('proposal.title')}</h1>
-      <p>{t('proposal.lead')}</p>
-    </div>
-  </div>
-  <nav class="pj-tabs" aria-label={t('proposal.title')} style="margin-bottom: var(--pj-space-5)">
+<AppLayout title={t('proposal.title')} crumbs={[{ label: t('proposal.title') }]} flush>
+  <h1 class="pj-sr-only">{t('proposal.title')}</h1>
+  <div class="pj-toolbar">
+    <nav class="pj-seg" aria-label={t('proposal.title')}>
+      {
+        (Object.keys(TABS) as Tab[]).map((k) => (
+          <a
+            class="pj-seg__item"
+            href={`/app/proposals?tab=${k}${demandFilter ? `&demand=${demandFilter}` : ''}`}
+            aria-current={tab === k ? 'page' : undefined}
+          >
+            {t(`proposal.tabs.${k}`)}
+            {k === 'pending' && pendingCount > 0 && <span class="pj-seg__count pj-num">{pendingCount}</span>}
+          </a>
+        ))
+      }
+    </nav>
     {
-      (Object.keys(TABS) as Tab[]).map((k) => (
-        <a class="pj-tab" href={`/app/proposals?tab=${k}${demandFilter ? `&demand=${demandFilter}` : ''}`} aria-current={tab === k ? 'page' : undefined}>
-          {t(`proposal.tabs.${k}`)}
-          {k === 'pending' && pendingCount > 0 && <span class="pj-count">{pendingCount}</span>}
-        </a>
-      ))
+      demandFilter && rows[0] && (
+        <ul class="pj-tokens">
+          <li>
+            <a class="pj-token" href={`/app/proposals?tab=${tab}`} aria-label={t('discover.removeFilter', { label: demandRef(rows[0].demand_ref) })}>
+              <span class="pj-num">{demandRef(rows[0].demand_ref)}</span>
+              <Icon name="x" size={12} />
+            </a>
+          </li>
+        </ul>
+      )
     }
-  </nav>
-  {
-    demandFilter && rows[0] && (
-      <p class="pj-chips" style="margin-bottom: var(--pj-space-4)">
-        <a class="pj-chip" href={`/app/proposals?tab=${tab}`} aria-label={t('discover.removeFilter', { label: demandRef(rows[0].demand_ref) })}>
-          {demandRef(rows[0].demand_ref)}
-          <Icon name="x" size={14} />
-        </a>
-      </p>
-    )
-  }
+  </div>
   {
     rows.length === 0 ? (
       <State title={t(`proposal.empty.${tab}.title`)} body={t(`proposal.empty.${tab}.body`)}>
@@ -61,15 +64,16 @@ const pendingCount = tab === 'pending' ? rows.length : (await db.listProposals(s
         )}
       </State>
     ) : (
-      <ul class="pj-card pj-card--flush pj-list pj-list--divided">
+      <ul class="pj-rows pj-list">
         {rows.map((p) => (
           <li>
             <a class="pj-row-link" href={`/app/proposals/${p.id}`}>
-              <Icon name={p.my_role === 'owner' ? 'inbox' : 'send'} />
+              <span class:list={['pj-row-link__lead', { 'is-turn': p.next_actor === 'me' }]} aria-hidden="true">
+                <Icon name={p.my_role === 'owner' ? 'inbox' : 'send'} size={15} />
+              </span>
               <div>
                 <span class="pj-truncate">
-                  <b class="pj-num">{demandRef(p.demand_ref)}</b> · {t.dyn(`taxonomy.propertyType.${p.property_type}`)} · {p.neighborhood} ·{' '}
-                  <span class="pj-money">{formatBudget(p.budget_min, p.budget_max, p.currency, locale, t('demand.upTo'))}</span>
+                  <b class="pj-num">{demandRef(p.demand_ref)}</b> · {t.dyn(`taxonomy.propertyType.${p.property_type}`)} · {p.neighborhood}
                 </span>
                 <span class="pj-subtle pj-truncate">
                   {p.my_role === 'owner' ? `${t('proposal.from')}: ` : `${t('proposal.to')}: `}
@@ -77,6 +81,7 @@ const pendingCount = tab === 'pending' ? rows.length : (await db.listProposals(s
                   {t('proposal.updatedAgo', { ago: formatRelative(p.updated_at, locale) })}
                 </span>
               </div>
+              <span class="pj-money pj-row-link__amount">{formatBudget(p.budget_min, p.budget_max, p.currency, locale, t('demand.upTo'))}</span>
               {p.next_actor === 'me' && <span class="pj-badge pj-badge--pending">{t('proposal.yourTurn')}</span>}
               <StatusBadge kind="proposal" status={p.status} />
               <Icon name="chevron-right" size={18} />

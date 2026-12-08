@@ -41,7 +41,11 @@ Defined in `pajarito-design-system/src/tokens.ts`; `dist/tokens.css` is generate
 - Shell: the sidebar is gone. A sticky top bar holds the wordmark, a centered glass capsule (Explorar, Mis pedidos, Propuestas, Conexiones), and on the right Publicar pedido, theme, notifications bell and an avatar menu. Content sits in one rounded opaque window (`.pj-main`) inside the dark room.
 - Avatar menu (`details[data-menu]`, works without JS): Inicio, Cuenta, Equipo (org admins), Admin, Cerrar sesión. This replaces the sidebar links that the capsule does not carry.
 - Mobile (< 768): slim top bar and a floating glass capsule at the bottom with the existing five items (Inicio, Explorar, Publicar, Propuestas, Perfil).
-- Lists: demand cards are now dense hairline rows (title and budget, facts below, ref, status and proposals at the right); hover and selection use `surfaceRaised` and `surfaceAccent`.
+- Discover: no hero and no permanent filter pane. A filter bar sits under the capsule: the search field with the active filters as removable tokens ("Barrio Pocitos ×", "Hasta USD 400 k ×"), the result count, the scope control (Activos, Históricos, Todos), the sort select and a Filters button that opens the full filter form in the existing sheet. Each token is a link to the same URL without that parameter, so it works without JS.
+- Demand rows: one line per demand at 768 px and up (marker, mono REQ id, bold neighborhood · type, bedrooms · purpose, stage, budget, age), grouped by day (Hoy, Ayer, Esta semana, Anteriores) when sorted by date. Below 768 px the row folds to two lines (neighborhood and budget, then type · bedrooms · purpose and age). The marker is a mint dot for demands published in the last 24 hours, else a type icon. The state column shows what matters for that row: your proposal status, a closed demand, your own demand (or its proposal count on My demands), else the stage. The whole row is the link, named by the full title; the confidential-client text and the proposal count stay in the row as screen-reader text.
+- Detail on Discover: from 1280 px the demand drawer is non-modal and docked on the right, as a sticky column of the window, and the first result opens on load (unless closed this session). Below 1280 px it is the modal drawer. Both keep `#demand-drawer`, Esc to close and `selected=` in the URL.
+- Other lists (My demands, Proposals, Connections, Notifications): the window has no page heading block; a 56 px toolbar holds the segmented tabs with counts (or the title and count) and the primary action, then hairline rows. Notifications are grouped by day.
+- Account and settings: the window holds a full-height nav with icons and flat, hairline-separated sections.
 - Cards and panels use raised fill without borders; buttons and inputs use 10 px radius; icon buttons are round.
 - Menus and dialogs use the glass material (with `prefers-reduced-transparency` fallback).
 - Detail: the existing drawer is kept (slides over the window, rounded edge).
@@ -50,28 +54,36 @@ Defined in `pajarito-design-system/src/tokens.ts`; `dist/tokens.css` is generate
 ## Interaction patterns
 
 - ⌘/Ctrl+K focuses the search field on Discover, or goes to Discover elsewhere. `/` focuses search outside fields (`src/scripts/shortcuts.ts`).
-- Filters stay as the existing GET form (shareable URLs); everything works without JS.
+- Filters stay as the existing GET form (shareable URLs); filter tokens are plain links; everything works without JS.
+- Docked detail (`src/scripts/discover.ts`): clicking a row loads the fragment into the pane; the first result opens on load at 1280 px and up; Esc closes the non-modal pane; closing it is remembered for the session (`sessionStorage`).
 
 ## Mapping
 
-| Source element                  | Implementation                                                                    |
-| ------------------------------- | --------------------------------------------------------------------------------- |
-| `.pj-dark` / `.pj-light` tokens | `themes.dark` / `themes.light` in `tokens.ts`                                     |
-| `.material` glass               | `.pj-material` in `shell.css`; `--pj-glass*` tokens                               |
-| `FluidShell` header and capsule | `layouts/AppLayout.astro`, `.pj-topbar`, `.pj-sidebar` (capsule), `.pj-nav__link` |
-| Window `main`                   | `.pj-main` in `shell.css`                                                         |
-| Mobile floating capsule         | `.pj-bottom-nav` in `shell.css`                                                   |
-| Publicar pedido ⌘N              | `.pj-publish` (no ⌘N hint; see below)                                             |
-| Avatar "VP"                     | `.pj-avatar-btn` + `.pj-menu`                                                     |
-| Demand rows                     | `.pj-demand` overrides at the end of `components.css`                             |
-| ⌘K                              | `scripts/shortcuts.ts`                                                            |
+| Source element                  | Implementation                                                                          |
+| ------------------------------- | --------------------------------------------------------------------------------------- |
+| `.pj-dark` / `.pj-light` tokens | `themes.dark` / `themes.light` in `tokens.ts`                                           |
+| `.material` glass               | `.pj-material` in `shell.css`; `--pj-glass*` tokens                                     |
+| `FluidShell` header and capsule | `layouts/AppLayout.astro`, `.pj-topbar`, `.pj-sidebar` (capsule), `.pj-nav__link`       |
+| Window `main`                   | `.pj-main` in `shell.css`                                                               |
+| Mobile floating capsule         | `.pj-bottom-nav` in `shell.css`                                                         |
+| Publicar pedido ⌘N              | `.pj-publish` (no ⌘N hint; see below)                                                   |
+| Avatar "VP"                     | `.pj-avatar-btn` + `.pj-menu`                                                           |
+| Demand rows (one line)          | `.pj-demand` grid in `components.css`; markup in `components/DemandCard.astro`          |
+| Filter bar and tokens           | `.pj-fbar`, `.pj-tokens`, `.pj-token` (`app.css`, `components.css`); `discover.astro`   |
+| Day group headings              | `.pj-group__title`; `dayGroup()` in `packages/domain/src/format.ts`; `common.dayGroups` |
+| Detail pane                     | `#demand-drawer` docked at 1280 px (`app.css`, `scripts/discover.ts`)                   |
+| Tabs and toolbars               | `.pj-seg`, `.pj-toolbar` (`components.css`, `app.css`)                                  |
+| ⌘K                              | `scripts/shortcuts.ts`                                                                  |
 
 ## What was not replicated
 
-- Split list and detail pane on Discover: the app opens detail in its existing drawer (tested behavior, and detail loads by fragment fetch).
-- Sentence-style filter tokens inside the search bar and the bottom action bar ("Enviar propuesta P"): need new UI text in four locales and a rewrite of the GET filter form; the existing filter pane and chips remain.
-- Saved views, row-by-row keyboard navigation, ⌘N and the action hints footer: the keys would clash with the browser or need new copy; skipped.
-- Command palette with ⌘K: only focuses search, because a palette needs new localized text.
-- Grouped "Hoy / Ayer" list headings and infinite scroll: the app paginates server-side.
+- Detail pane facts and actions: the pane shows the existing demand summary and its one primary link ("Enviar propuesta", "Ver mi propuesta" or "Ver detalles"). The concept's "5 propuestas privadas recibidas" card, the copy and bookmark buttons and the lock note under the button have no counterpart (no data or no feature).
+- Split list and detail pane on My demands, Proposals and Connections: the app keeps its detail pages (tested behavior); only the list rows and toolbars follow the concept.
+- Sentence-style tokens typed into the search bar, and the bottom action bar ("Enviar propuesta P", "Vista previa", "Acciones ⌘K") with its key hints: tokens are rendered from the current query and removed with a click; typing still searches. The key hints and ⌘N need new localized copy and would clash with the browser.
+- Mobile Explore bottom bar ("Buscar o ir a…" with the filter count and a round add button): the app keeps its global bottom capsule (tested hook `.pj-bottom-nav`), so the search field and Filters button sit at the top of the list instead.
+- Row details the data does not carry: the concept's "Sin preferencia", stage-less rows and "2 nuevas" proposal counters. Budget shows the top of the range in compact form ("USD 300 k"; es-UY compact notation is "mil", not "k") with the full range in the row tooltip.
+- Saved views, row-by-row keyboard navigation, the command palette behind ⌘K (it only focuses search): new localized text and shortcuts that need their own design.
+- Infinite scroll ("Cargando 186 pedidos más"): the app paginates server-side. Day group counts are per page.
+- Notifications tabs (Todas, Sin leer, Propuestas, Conexiones), per-item action buttons and a second text line; Connections search; Profile zone chips, specialties and photo upload: no such data or filters exist.
 - Mock data and the placeholder bird mark: the real brand mark is kept.
 - Fonts: same families as the concept (Inter, Manrope), self-hosted through `@fontsource`.

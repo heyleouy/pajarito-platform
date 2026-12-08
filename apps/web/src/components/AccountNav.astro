@@ -1,15 +1,17 @@
 ---
+import Icon, { type IconName } from './Icon.astro';
+
 const { t, viewer } = Astro.locals;
 const path = Astro.url.pathname;
 const items = [
-  { href: '/app/profile#profile', label: t('account.sections.profile'), page: '/app/profile' },
-  { href: '/app/profile#contact', label: t('account.sections.contact'), page: '/app/profile' },
-  { href: '/app/profile#organization', label: t('account.sections.organization'), page: '/app/profile' },
-  { href: '/app/profile#security', label: t('account.sections.security'), page: '/app/profile' },
-  ...(viewer?.orgRole === 'org_admin' ? [{ href: '/app/team', label: t('nav.team'), page: '/app/team' }] : []),
-  { href: '/app/connections', label: t('nav.connections'), page: '/app/connections' },
-  { href: '/app/settings', label: t('account.sections.preferences'), page: '/app/settings' },
-  { href: '/app/settings#help', label: t('account.sections.help'), page: '/app/settings' },
+  { icon: 'user' as IconName, href: '/app/profile#profile', label: t('account.sections.profile'), page: '/app/profile' },
+  { icon: 'shield' as IconName, href: '/app/profile#contact', label: t('account.sections.contact'), page: '/app/profile' },
+  { icon: 'building' as IconName, href: '/app/profile#organization', label: t('account.sections.organization'), page: '/app/profile' },
+  { icon: 'key' as IconName, href: '/app/profile#security', label: t('account.sections.security'), page: '/app/profile' },
+  ...(viewer?.orgRole === 'org_admin' ? [{ icon: 'users' as IconName, href: '/app/team', label: t('nav.team'), page: '/app/team' }] : []),
+  { icon: 'handshake' as IconName, href: '/app/connections', label: t('nav.connections'), page: '/app/connections' },
+  { icon: 'settings' as IconName, href: '/app/settings', label: t('account.sections.preferences'), page: '/app/settings' },
+  { icon: 'help' as IconName, href: '/app/settings#help', label: t('account.sections.help'), page: '/app/settings' },
 ];
 ---
 
@@ -17,6 +19,7 @@ const items = [
   {
     items.map((i) => (
       <a class="pj-nav__link" href={i.href} aria-current={path === i.page && !i.href.includes('#') ? 'page' : undefined}>
+        <Icon name={i.icon} size={16} />
         <span class="pj-nav__label">{i.label}</span>
       </a>
     ))
