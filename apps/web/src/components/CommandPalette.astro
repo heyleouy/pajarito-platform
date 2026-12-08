@@ -1,0 +1,48 @@
+---
+/**
+ * Global search palette (⌘K / Ctrl K). Without JavaScript the trigger is a plain link to Discover;
+ * with it, this dialog searches demands (GET /app/discover?q=) or jumps to any section the viewer can reach.
+ */
+import Icon, { type IconName } from './Icon.astro';
+import type { TKey } from '@pajarito/domain/i18n';
+
+interface Props {
+  items: { href: string; label: TKey; icon: IconName }[];
+}
+const { items } = Astro.props;
+const { t } = Astro.locals;
+---
+
+<dialog class="pj-dialog pj-palette" id="command-palette" aria-labelledby="command-palette-title" data-palette>
+  <h2 class="pj-sr-only" id="command-palette-title">{t('common.globalSearch')}</h2>
+  <form method="get" action="/app/discover" role="search" class="pj-palette__bar">
+    <Icon name="search" />
+    <label class="pj-sr-only" for="palette-q">{t('discover.searchLabel')}</label>
+    <input
+      class="pj-palette__input"
+      id="palette-q"
+      name="q"
+      type="search"
+      placeholder={t('discover.searchPlaceholder')}
+      autocomplete="off"
+      enterkeyhint="search"
+      data-palette-input
+    />
+    <kbd class="pj-kbd" aria-hidden="true">esc</kbd>
+  </form>
+  <p class="pj-menu__label">{t('common.goTo')}</p>
+  <ul class="pj-palette__list" data-palette-list>
+    {
+      items.map((item) => (
+        <li>
+          <a class="pj-palette__item" href={item.href} data-palette-item>
+            <Icon name={item.icon} size={18} />
+            <span>{t(item.label)}</span>
+            <Icon name="arrow-right" size={14} />
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  <p class="pj-palette__empty" data-palette-empty hidden>{t('common.noMatches')}</p>
+</dialog>

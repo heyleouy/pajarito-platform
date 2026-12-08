@@ -1,13 +1,13 @@
-/** Navigation pattern per breakpoint (docs/RESPONSIVE-DESIGN.md) and no horizontal overflow. */
+/** Navigation pattern per breakpoint (docs/RESPONSIVE-DESIGN.md) and no horizontal overflow. Fluid Command: a floating masthead from 768px, a flat top bar + floating bottom navigation below. */
 import { expect, pageAs, test } from './fixtures';
 
 const CASES = [
   { width: 320, nav: 'bottom' },
   { width: 390, nav: 'bottom' },
-  { width: 768, nav: 'rail' },
-  { width: 1024, nav: 'compact' },
-  { width: 1280, nav: 'sidebar' },
-  { width: 1920, nav: 'sidebar' },
+  { width: 768, nav: 'masthead' },
+  { width: 1024, nav: 'masthead' },
+  { width: 1280, nav: 'masthead' },
+  { width: 1920, nav: 'masthead' },
 ] as const;
 
 for (const c of CASES) {
@@ -19,20 +19,21 @@ for (const c of CASES) {
       expect(overflow, `${path} overflows by ${overflow}px`).toBeLessThanOrEqual(0);
     }
     const bottom = page.locator('.pj-bottom-nav');
-    const sidebar = page.locator('.pj-sidebar');
+    const masthead = page.locator('.pj-topbar .pj-nav');
+    await expect(page.locator('.pj-topbar')).toBeVisible();
     if (c.nav === 'bottom') {
       await expect(bottom).toBeVisible();
-      await expect(sidebar).toBeHidden();
+      await expect(masthead).toBeHidden();
     } else {
       await expect(bottom).toBeHidden();
-      await expect(sidebar).toBeVisible();
-      const w = await sidebar.evaluate((el) => el.getBoundingClientRect().width);
-      // sidebar 248px · compact sidebar 216px · rail 76px (tokens.layout)
-      if (c.nav === 'sidebar') expect(w).toBeGreaterThan(240);
-      else if (c.nav === 'compact') {
-        expect(w).toBeGreaterThan(180);
-        expect(w).toBeLessThan(240);
-      } else expect(w).toBeLessThan(120);
+      await expect(masthead).toBeVisible();
+      // The floating masthead is inset from the viewport edges and never wider than the page.
+      const box = await page.locator('.pj-topbar').evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: window.innerWidth - r.right };
+      });
+      expect(box.left).toBeGreaterThan(8);
+      expect(box.right).toBeGreaterThan(8);
     }
     await context.close();
   });
@@ -51,7 +52,7 @@ test('mobile: filters open in a bottom sheet and apply', async ({ browser }) => 
 });
 
 for (const width of [1024, 1440]) {
-  test(`desktop ${width}: a card opens in a right-hand drawer that closes and fits`, async ({ browser }) => {
+  test(`desktop ${width}: a row opens a preview that closes and fits`, async ({ browser }) => {
     const { page, context } = await pageAs(browser, 'b', { viewport: { width, height: 900 } });
     await page.goto('/app/discover');
     const link = page.locator('.pj-demand a[data-demand-link]').first();
@@ -61,11 +62,18 @@ for (const width of [1024, 1440]) {
     await expect(drawer).toBeVisible();
     await expect(page).toHaveURL(/selected=/);
     await expect(drawer.locator('h3').first()).toHaveText(title);
-    // Drawer is anchored to the right edge and its content never scrolls sideways.
-    // (polls past the slide-in animation)
-    await expect
-      .poll(async () => Math.round(((await drawer.boundingBox()) ?? { x: 0, width: 0 }).x + ((await drawer.boundingBox()) ?? { width: 0 }).width))
-      .toBe(width);
+    // Below 1100px the preview is a drawer anchored to the right edge; from 1100px it is an inspector
+    // beside the table, inside the viewport. (polls past the slide-in animation)
+    if (width < 1100) {
+      await expect
+        .poll(async () => Math.round(((await drawer.boundingBox()) ?? { x: 0, width: 0 }).x + ((await drawer.boundingBox()) ?? { width: 0 }).width))
+        .toBe(width);
+    } else {
+      const results = (await page.locator('.pj-discover-table').boundingBox())!;
+      const panel = (await drawer.boundingBox())!;
+      expect(panel.x).toBeGreaterThanOrEqual(results.x + results.width);
+      expect(panel.x + panel.width).toBeLessThanOrEqual(width);
+    }
     const body = drawer.locator('[data-drawer-body]');
     expect(await body.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
     await page.keyboard.press('Escape');
@@ -78,7 +86,8 @@ for (const width of [1024, 1440]) {
 test('filter panel content stays inside the panel', async ({ browser }) => {
   const { page, context } = await pageAs(browser, 'b', { viewport: { width: 1280, height: 900 } });
   await page.goto('/app/discover');
-  const overflow = await page.locator('.pj-filters-pane').evaluate((pane) => {
+  await page.getByRole('link', { name: /Filtros/ }).click();
+  const overflow = await page.locator('#filters-sheet .pj-dialog__body').evaluate((pane) => {
     const right = pane.getBoundingClientRect().right;
     return Math.max(0, ...[...pane.querySelectorAll('*')].map((el) => el.getBoundingClientRect().right - right));
   });

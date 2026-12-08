@@ -1,13 +1,15 @@
 ---
 /**
- * Authenticated shell. Desktop: sidebar. 1024–1279: compact sidebar. Tablet: navigation rail.
- * Mobile: top bar + bottom navigation (Home, Discover, Publish, Proposals, Profile), per the design brief.
+ * Authenticated shell (Fluid Command). A floating rounded masthead holds the brand, primary navigation,
+ * global search (⌘K palette), appearance, notifications and the account menu. ≥1280 labelled navigation,
+ * below that icon navigation. Mobile: flat top bar + floating bottom navigation (Home, Discover, Publish, Proposals, Profile).
  */
 import BaseLayout from './BaseLayout.astro';
 import Brand from '../components/Brand.astro';
 import Icon, { type IconName } from '../components/Icon.astro';
 import Toast from '../components/Toast.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
+import CommandPalette from '../components/CommandPalette.astro';
 import { initials } from '@pajarito/domain';
 import type { TKey } from '@pajarito/domain/i18n';
 
@@ -43,66 +45,16 @@ const mobileNav: { href: string; label: TKey; icon: IconName; match: RegExp; pub
   { href: '/app/profile', label: 'nav.profile', icon: 'user', match: /^\/app\/(profile|settings|team)|^\/admin/ },
 ];
 const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
+// Notifications live in the bell and the account in the avatar menu, so the masthead navigation leaves them out.
+const mastNav = nav.filter((item) => item.href !== '/app/notifications' && item.href !== '/app/profile');
+const crumbList = crumbs.length > 0;
 ---
 
 <BaseLayout title={title}>
   <div class="pj-shell">
-    <aside class="pj-sidebar" aria-label={t('common.primaryNav')}>
-      <Brand href="/app" class="pj-sidebar__brand" />
-      <nav class="pj-nav" aria-label={t('common.primaryNav')}>
-        {
-          nav.map((item) => (
-            <a class="pj-nav__link" href={item.href} aria-current={current(item.match)} title={t(item.label)}>
-              <Icon name={item.icon} />
-              <span class="pj-nav__label">{t(item.label)}</span>
-              {item.count ? (
-                <span class="pj-count" aria-label={t('common.unreadCount', { count: item.count })}>
-                  {item.count > 99 ? '99+' : item.count}
-                </span>
-              ) : null}
-            </a>
-          ))
-        }
-        {
-          viewer?.isAdmin && (
-            <>
-              <span class="pj-nav__group-label">{t('nav.admin')}</span>
-              <a class="pj-nav__link" href="/admin" aria-current={current(/^\/admin/)} title={t('nav.admin')}>
-                <Icon name="shield-user" />
-                <span class="pj-nav__label">{t('nav.admin')}</span>
-              </a>
-            </>
-          )
-        }
-      </nav>
-      <div class="pj-sidebar__foot">
-        <a class="pj-btn pj-btn--primary pj-sidebar__cta" href="/app/demands/new" title={t('nav.publish')}>
-          <Icon name="plus" /><span class="pj-nav__label">{t('dashboard.quickPublish')}</span>
-        </a>
-        {
-          viewer && (
-            <div class="pj-sidebar__user">
-              <span class="pj-avatar" aria-hidden="true">
-                {initials(viewer.displayName)}
-              </span>
-              <div>
-                <b>{viewer.displayName}</b>
-                <small>{t(`taxonomy.category.${viewer.category}` as TKey)}</small>
-              </div>
-            </div>
-          )
-        }
-        <form method="post" action="/logout">
-          <button class="pj-nav__link pj-nav__button" type="submit" title={t('common.signOut')}>
-            <Icon name="logout" /><span class="pj-nav__label">{t('common.signOut')}</span>
-          </button>
-        </form>
-      </div>
-    </aside>
-
     <div class="pj-main">
       <header class="pj-topbar">
-        <div class="pj-row" style="--pj-row-gap: var(--pj-space-2); min-width: 0;">
+        <div class="pj-topbar__lead">
           {
             back && (
               <a class="pj-icon-btn pj-back" href={back} aria-label={t('common.back')}>
@@ -112,8 +64,8 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
           }
           <Brand href="/app" size="sm" class="pj-topbar__brand" />
           {
-            crumbs.length > 0 && (
-              <nav aria-label={t('common.breadcrumb')}>
+            crumbList && (
+              <nav aria-label={t('common.breadcrumb')} class="pj-crumbs pj-crumbs--mast">
                 <ol class="pj-breadcrumbs">
                   {crumbs.map((c, i) => (
                     <li>{c.href && i < crumbs.length - 1 ? <a href={c.href}>{c.label}</a> : <span aria-current="page">{c.label}</span>}</li>
@@ -123,7 +75,33 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
             )
           }
         </div>
+        <nav class="pj-nav" aria-label={t('common.primaryNav')}>
+          {
+            mastNav.map((item) => (
+              <a class="pj-nav__link" href={item.href} aria-current={current(item.match)} title={t(item.label)}>
+                <Icon name={item.icon} />
+                <span class="pj-nav__label">{t(item.label)}</span>
+              </a>
+            ))
+          }
+          {
+            viewer?.isAdmin && (
+              <a class="pj-nav__link" href="/admin" aria-current={current(/^\/admin/)} title={t('nav.admin')}>
+                <Icon name="shield-user" />
+                <span class="pj-nav__label">{t('nav.admin')}</span>
+              </a>
+            )
+          }
+        </nav>
         <div class="pj-topbar__actions">
+          <a class="pj-command-trigger" href="/app/discover" data-open-dialog="command-palette" aria-haspopup="dialog" title={t('common.globalSearch')}>
+            <Icon name="search" />
+            <span class="pj-command-trigger__label">{t('common.globalSearch')}</span>
+            <kbd class="pj-kbd" aria-hidden="true">⌘ K</kbd>
+          </a>
+          <a class="pj-btn pj-btn--primary pj-btn--sm pj-topbar__publish" href="/app/demands/new" title={t('dashboard.quickPublish')}>
+            <Icon name="plus" /><span>{t('nav.publish')}</span>
+          </a>
           <ThemeToggle />
           <a
             class="pj-icon-btn"
@@ -133,6 +111,33 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
             <Icon name="bell" />
             {viewer?.unread ? <span class="pj-dot" aria-hidden="true" /> : null}
           </a>
+          {
+            viewer && (
+              <details class="pj-menu pj-user-menu" data-menu>
+                <summary class="pj-icon-btn" aria-label={viewer.displayName} title={viewer.displayName}>
+                  <span class="pj-avatar" aria-hidden="true">
+                    {initials(viewer.displayName)}
+                  </span>
+                </summary>
+                <div class="pj-menu__panel">
+                  <div class="pj-user-menu__who">
+                    <b>{viewer.displayName}</b>
+                    <small>{t(`taxonomy.category.${viewer.category}` as TKey)}</small>
+                  </div>
+                  <a class="pj-menu__item" href="/app/profile">
+                    <Icon name="user" size={16} />
+                    <span>{t('nav.account')}</span>
+                  </a>
+                  <form method="post" action="/logout">
+                    <button class="pj-menu__item" type="submit">
+                      <Icon name="logout" size={16} />
+                      <span>{t('common.signOut')}</span>
+                    </button>
+                  </form>
+                </div>
+              </details>
+            )
+          }
         </div>
       </header>
       <div class="pj-offline" role="status" hidden data-offline-banner>
@@ -140,6 +145,17 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
         {t('common.offline')}
       </div>
       <main id="main" class:list={['pj-content', { 'pj-content--wide': wide }]} tabindex="-1">
+        {
+          crumbList && (
+            <nav aria-label={t('common.breadcrumb')} class="pj-crumbs pj-crumbs--page">
+              <ol class="pj-breadcrumbs">
+                {crumbs.map((c, i) => (
+                  <li>{c.href && i < crumbs.length - 1 ? <a href={c.href}>{c.label}</a> : <span aria-current="page">{c.label}</span>}</li>
+                ))}
+              </ol>
+            </nav>
+          )
+        }
         <slot />
       </main>
     </div>
@@ -155,6 +171,16 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
       }
     </nav>
   </div>
+  <CommandPalette
+    items={[
+      ...mastNav,
+      { href: '/app/notifications', label: 'nav.notifications' as TKey, icon: 'bell' as IconName },
+      { href: '/app/profile', label: 'nav.account' as TKey, icon: 'user' as IconName },
+      ...(viewer?.isAdmin ? [{ href: '/admin', label: 'nav.admin' as TKey, icon: 'shield-user' as IconName }] : []),
+      { href: '/app/demands/new', label: 'nav.publish' as TKey, icon: 'plus' as IconName },
+    ]}
+  />
   <Toast />
   <script src="../scripts/enhance.ts"></script>
+  <script src="../scripts/command.ts"></script>
 </BaseLayout>
