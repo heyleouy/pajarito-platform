@@ -1,0 +1,89 @@
+---
+import AppLayout from '../../../layouts/AppLayout.astro';
+import Icon from '../../../components/Icon.astro';
+import State from '../../../components/State.astro';
+import StatusBadge from '../../../components/StatusBadge.astro';
+import { demandRef, formatBudget, formatRelative } from '@pajarito/domain';
+import { db } from '../../../lib/data';
+
+const { t, locale, supabase } = Astro.locals;
+const TABS = {
+  pending: ['all', 'pending'],
+  received: ['received', 'open'],
+  sent: ['sent', 'open'],
+  matched: ['all', 'matched'],
+  closed: ['all', 'closed'],
+} as const;
+type Tab = keyof typeof TABS;
+const raw = Astro.url.searchParams.get('tab') ?? 'pending';
+const tab: Tab = raw in TABS ? (raw as Tab) : 'pending';
+const demandFilter = Astro.url.searchParams.get('demand');
+const [box, group] = TABS[tab];
+let rows = await db.listProposals(supabase, box, group);
+if (demandFilter) rows = rows.filter((r) => r.demand_id === demandFilter);
+const pendingCount = tab === 'pending' ? rows.length : (await db.listProposals(supabase, 'all', 'pending')).length;
+---
+
+<AppLayout title={t('proposal.title')} crumbs={[{ label: t('proposal.title') }]}>
+  <div class="pj-page-head">
+    <div>
+      <h1 class="pj-h1">{t('proposal.title')}</h1>
+      <p>{t('proposal.lead')}</p>
+    </div>
+  </div>
+  <nav class="pj-tabs" aria-label={t('proposal.title')} style="margin-bottom: var(--pj-space-5)">
+    {
+      (Object.keys(TABS) as Tab[]).map((k) => (
+        <a class="pj-tab" href={`/app/proposals?tab=${k}${demandFilter ? `&demand=${demandFilter}` : ''}`} aria-current={tab === k ? 'page' : undefined}>
+          {t(`proposal.tabs.${k}`)}
+          {k === 'pending' && pendingCount > 0 && <span class="pj-count">{pendingCount}</span>}
+        </a>
+      ))
+    }
+  </nav>
+  {
+    demandFilter && rows[0] && (
+      <p class="pj-chips" style="margin-bottom: var(--pj-space-4)">
+        <a class="pj-chip" href={`/app/proposals?tab=${tab}`} aria-label={t('discover.removeFilter', { label: demandRef(rows[0].demand_ref) })}>
+          {demandRef(rows[0].demand_ref)}
+          <Icon name="x" size={14} />
+        </a>
+      </p>
+    )
+  }
+  {
+    rows.length === 0 ? (
+      <State title={t(`proposal.empty.${tab}.title`)} body={t(`proposal.empty.${tab}.body`)}>
+        {tab === 'sent' && (
+          <a class="pj-btn" href="/app/discover">
+            {t('nav.discover')}
+          </a>
+        )}
+      </State>
+    ) : (
+      <ul class="pj-card pj-card--flush pj-list pj-list--divided">
+        {rows.map((p) => (
+          <li>
+            <a class="pj-row-link" href={`/app/proposals/${p.id}`}>
+              <Icon name={p.my_role === 'owner' ? 'inbox' : 'send'} />
+              <div>
+                <span class="pj-truncate">
+                  <b class="pj-num">{demandRef(p.demand_ref)}</b> · {t.dyn(`taxonomy.propertyType.${p.property_type}`)} · {p.neighborhood} ·{' '}
+                  <span class="pj-money">{formatBudget(p.budget_min, p.budget_max, p.currency, locale, t('demand.upTo'))}</span>
+                </span>
+                <span class="pj-subtle pj-truncate">
+                  {p.my_role === 'owner' ? `${t('proposal.from')}: ` : `${t('proposal.to')}: `}
+                  {p.counterpart_name ?? t.dyn(`taxonomy.category.${p.counterpart_category}`)} ·{' '}
+                  {t('proposal.updatedAgo', { ago: formatRelative(p.updated_at, locale) })}
+                </span>
+              </div>
+              {p.next_actor === 'me' && <span class="pj-badge pj-badge--pending">{t('proposal.yourTurn')}</span>}
+              <StatusBadge kind="proposal" status={p.status} />
+              <Icon name="chevron-right" size={18} />
+            </a>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</AppLayout>

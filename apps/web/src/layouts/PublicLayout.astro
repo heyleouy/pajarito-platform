@@ -1,0 +1,35 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import Brand from '../components/Brand.astro';
+import Toast from '../components/Toast.astro';
+import LocaleSwitcher from '../components/LocaleSwitcher.astro';
+import ThemeToggle from '../components/ThemeToggle.astro';
+
+interface Props {
+  title?: string;
+  wide?: boolean;
+}
+const { title } = Astro.props;
+const { t } = Astro.locals;
+---
+
+<BaseLayout title={title}>
+  <div class="pj-public">
+    <header class="pj-public__top">
+      <Brand href="/" />
+      <div class="pj-row" style="--pj-row-gap: var(--pj-space-1)">
+        <LocaleSwitcher />
+        <ThemeToggle />
+      </div>
+    </header>
+    <main id="main" class="pj-public__main" tabindex="-1">
+      <slot />
+    </main>
+    <footer class="pj-public__foot">
+      <span><span class="pj-wordmark">pajarito</span> · {t('brand.slogan')}</span>
+      <span>{t('landing.footer')}</span>
+    </footer>
+  </div>
+  <Toast />
+  <script src="../scripts/enhance.ts"></script>
+</BaseLayout>

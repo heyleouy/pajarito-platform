@@ -1,0 +1,21 @@
+---
+/** Empty, error, permission and offline states. */
+import Icon, { type IconName } from './Icon.astro';
+interface Props {
+  variant?: 'empty' | 'error' | 'permission' | 'offline';
+  icon?: IconName;
+  title: string;
+  body?: string;
+  headingLevel?: 2 | 3;
+}
+const { variant = 'empty', icon, title, body, headingLevel = 2 } = Astro.props;
+const defaultIcon: Record<string, IconName> = { empty: 'inbox', error: 'alert', permission: 'lock', offline: 'offline' };
+const H = `h${headingLevel}`;
+---
+
+<div class:list={['pj-state', `pj-state--${variant}`]} role={variant === 'error' ? 'alert' : undefined}>
+  <Icon name={icon ?? defaultIcon[variant]!} />
+  <H>{title}</H>
+  {body && <p>{body}</p>}
+  <slot />
+</div>

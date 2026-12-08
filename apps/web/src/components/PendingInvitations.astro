@@ -1,0 +1,44 @@
+---
+/** Pending invitations with resend (new link by email) and revoke. */
+import Icon from './Icon.astro';
+import { formatDate } from '@pajarito/domain';
+import type { PendingInvitation } from '../lib/data';
+
+interface Props {
+  invitations: PendingInvitation[];
+}
+const { invitations } = Astro.props;
+const { t, locale } = Astro.locals;
+---
+
+<section aria-labelledby="pending-title" class="pj-stack">
+  <h2 id="pending-title" class="pj-h3">{t('inviteForm.pending')}</h2>
+  {
+    invitations.length === 0 ? (
+      <p class="pj-muted">{t('inviteForm.none')}</p>
+    ) : (
+      <ul class="pj-card pj-card--flush pj-list pj-list--divided">
+        {invitations.map((i) => (
+          <li class="pj-row-link pj-invite-row" style="cursor: default">
+            <Icon name="mail" />
+            <div>
+              <b class="pj-truncate">{i.display_name}</b>
+              <span class="pj-subtle pj-truncate">
+                {i.email} · {t.dyn(`taxonomy.orgRole.${i.role}`)} · {t('inviteForm.expires', { date: formatDate(i.expires_at, locale) })}
+              </span>
+            </div>
+            <form method="post" class="pj-row" style="--pj-row-gap: var(--pj-space-1)">
+              <input type="hidden" name="id" value={i.id} />
+              <button class="pj-btn pj-btn--sm" type="submit" name="intent" value="resend">
+                {t('inviteForm.resend')}
+              </button>
+              <button class="pj-btn pj-btn--sm pj-btn--ghost" type="submit" name="intent" value="revoke">
+                {t('inviteForm.revoke')}
+              </button>
+            </form>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</section>

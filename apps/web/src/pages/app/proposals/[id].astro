@@ -1,0 +1,313 @@
+---
+/**
+ * Controlled interaction: proposal (comment 1) → response (comment 2) → mutual acceptance.
+ * No chat. Counterpart identity and contact stay hidden until the server creates the match.
+ */
+import AppLayout from '../../../layouts/AppLayout.astro';
+import Icon from '../../../components/Icon.astro';
+import Stepper from '../../../components/Stepper.astro';
+import StatusBadge from '../../../components/StatusBadge.astro';
+import State from '../../../components/State.astro';
+import ConfirmDialog from '../../../components/ConfirmDialog.astro';
+import PrivacyTextarea from '../../../components/PrivacyTextarea.astro';
+import { availableActions, demandRef, fieldErrors, formatBudget, formatDateTime, responseInput, toErrorCode, type ProposalAction } from '@pajarito/domain';
+import { DataError, db, type ProposalDetail } from '../../../lib/data';
+import { flashError, readForm, setFlash } from '../../../lib/http';
+
+const { t, locale, supabase } = Astro.locals;
+const id = Astro.params.id ?? '';
+if (!/^[0-9a-f-]{36}$/i.test(id)) return new Response(null, { status: 404 });
+const self = `/app/proposals/${id}`;
+let errors: Record<string, string> = {};
+let responseMessage = '';
+
+if (Astro.request.method === 'POST') {
+  const form = await readForm(Astro.request);
+  const intent = String(form.get('intent') ?? '');
+  try {
+    if (intent === 'respond_interest' || intent === 'respond_decline') {
+      responseMessage = String(form.get('message') ?? '');
+      const parsed = responseInput.safeParse({ kind: intent === 'respond_interest' ? 'interest' : 'decline', message: responseMessage });
+      if (!parsed.success) {
+        errors = fieldErrors(parsed.error);
+        Astro.response.status = 422;
+      } else {
+        await db.respond(supabase, id, parsed.data.kind, parsed.data.message);
+        setFlash(Astro.cookies, { type: 'success', key: parsed.data.kind === 'interest' ? 'proposal.respond.sent' : 'proposal.declined' });
+        return Astro.redirect(self, 303);
+      }
+    } else if (intent === 'accept') {
+      const r = await db.accept(supabase, id);
+      if (r.status === 'matched' && r.match_id) {
+        setFlash(Astro.cookies, { type: 'success', key: 'proposal.matchedToast' });
+        return Astro.redirect(`/app/connections/${r.match_id}`, 303);
+      }
+      setFlash(Astro.cookies, { type: 'success', key: 'proposal.accepted' });
+      return Astro.redirect(self, 303);
+    } else if (intent === 'decline') {
+      await db.decline(supabase, id);
+      setFlash(Astro.cookies, { type: 'success', key: 'proposal.declined' });
+      return Astro.redirect(self, 303);
+    } else if (intent === 'withdraw') {
+      await db.withdraw(supabase, id);
+      setFlash(Astro.cookies, { type: 'success', key: 'proposal.withdrawn' });
+      return Astro.redirect(self, 303);
+    }
+  } catch (e) {
+    const code = toErrorCode(e);
+    if (code === 'contact_info_detected') {
+      errors = { message: code };
+      Astro.response.status = 422;
+    } else {
+      flashError(Astro.cookies, e);
+      return Astro.redirect(self, 303);
+    }
+  }
+}
+
+let p: ProposalDetail | null = null;
+try {
+  p = await db.getProposal(supabase, id);
+} catch (e) {
+  if (!(e instanceof DataError) || e.code !== 'not_found') throw e;
+}
+if (!p) Astro.response.status = 404;
+else await db.markProposalRead(supabase, p.id);
+
+const actions: ProposalAction[] = p
+  ? availableActions({ status: p.status, role: p.my_role, acceptedByMe: p.accepted_by_me, acceptedByThem: p.accepted_by_them })
+  : [];
+const has = (a: ProposalAction) => actions.includes(a);
+const nextKey = (() => {
+  if (!p) return null;
+  switch (p.status) {
+    case 'proposal_sent':
+      return p.my_role === 'owner' ? 'proposal.next.owner_proposal_sent' : 'proposal.next.proposer_proposal_sent';
+    case 'interest_confirmed':
+      return 'proposal.next.interest_confirmed';
+    case 'awaiting_acceptance':
+      return p.accepted_by_me ? 'proposal.next.them_awaiting' : 'proposal.next.me_awaiting';
+    default:
+      return `proposal.next.${p.status}`;
+  }
+})();
+const counterpartLabel = p
+  ? p.counterpart.display_name
+    ? `${p.counterpart.display_name}${p.counterpart.organization ? ` · ${p.counterpart.organization}` : ''}`
+    : t.dyn(`taxonomy.category.${p.counterpart.category}`)
+  : '';
+const d = p?.demand;
+---
+
+<AppLayout
+  title={p && d ? `${t('proposal.title')} · ${demandRef(d.ref)}` : t('errors.notFoundTitle')}
+  back="/app/proposals"
+  crumbs={[{ label: t('proposal.title'), href: '/app/proposals' }, { label: d ? demandRef(d.ref) : '—' }]}
+>
+  {
+    !p || !d ? (
+      <State variant="permission" title={t('errors.notFoundTitle')} body={t('errors.notFoundBody')}>
+        <a class="pj-btn" href="/app/proposals">
+          {t('proposal.title')}
+        </a>
+      </State>
+    ) : (
+      <div class="pj-two-col">
+        <div class="pj-interaction">
+          <div class="pj-page-head" style="margin: 0">
+            <div>
+              <span class="pj-eyebrow">{p.my_role === 'owner' ? t('proposal.roleOwner') : t('proposal.roleProposer')}</span>
+              <h1 class="pj-h1">{t('demand.detailTitle', { type: t.dyn(`taxonomy.propertyType.${d.property_type}`), neighborhood: d.neighborhood })}</h1>
+            </div>
+            <StatusBadge kind="proposal" status={p.status} />
+          </div>
+
+          <Stepper status={p.status} />
+
+          {nextKey && (
+            <div class:list={['pj-notice', p.status === 'matched' ? 'pj-notice--success' : p.next_actor === 'me' ? 'pj-notice--warning' : '']} role="status">
+              <Icon name={p.status === 'matched' ? 'handshake' : p.next_actor === 'me' ? 'circle-alert' : 'hourglass'} />
+              <span>
+                {p.next_actor === 'me' && <b>{t('proposal.yourTurn')}. </b>}
+                {t.dyn(nextKey)}
+              </span>
+            </div>
+          )}
+
+          <article class:list={['pj-comment', { 'pj-comment--mine': p.my_role === 'proposer' }]} aria-labelledby="c1">
+            <span class="pj-comment__label" id="c1">
+              {t('proposal.comment1')}
+            </span>
+            <p class="pj-subtle">
+              {p.my_role === 'proposer' ? t('proposal.you') : `${t('proposal.from')}: ${counterpartLabel}`} · {formatDateTime(p.created_at, locale)}
+            </p>
+            <p class="pj-comment__body">{p.message}</p>
+          </article>
+
+          {p.response ? (
+            <article class:list={['pj-comment', { 'pj-comment--mine': p.my_role === 'owner' }]} aria-labelledby="c2">
+              <span class="pj-comment__label" id="c2">
+                {t('proposal.comment2')}
+              </span>
+              <p class="pj-subtle">
+                {p.my_role === 'owner' ? t('proposal.you') : `${t('proposal.from')}: ${counterpartLabel}`} ·{' '}
+                {t.dyn(`proposal.respond.${p.response.kind === 'interest' ? 'interest' : 'decline'}`)} · {formatDateTime(p.response.created_at, locale)}
+              </p>
+              <p class="pj-comment__body">{p.response.message}</p>
+            </article>
+          ) : p.my_role === 'owner' && has('respond_interest') ? (
+            <section class="pj-card" aria-labelledby="respond-title">
+              <form method="post" class="pj-stack" novalidate>
+                <h2 id="respond-title" class="pj-h3">
+                  {t('proposal.respond.title')}
+                </h2>
+                <PrivacyTextarea
+                  id="message"
+                  name="message"
+                  label={t('proposal.respond.message')}
+                  value={responseMessage}
+                  placeholder={t('proposal.respond.placeholder')}
+                  maxlength={800}
+                  minlength={2}
+                  required
+                  error={errors.message}
+                  rows={4}
+                />
+                <div class="pj-actions-bar">
+                  <button class="pj-btn pj-btn--primary" type="submit" name="intent" value="respond_interest">
+                    <Icon name="check" />
+                    {t('proposal.respond.interest')}
+                  </button>
+                  <button class="pj-btn pj-btn--danger" type="submit" name="intent" value="respond_decline">
+                    <Icon name="x" />
+                    {t('proposal.respond.decline')}
+                  </button>
+                </div>
+              </form>
+            </section>
+          ) : null}
+
+          {(p.status === 'interest_confirmed' || p.status === 'awaiting_acceptance') && (
+            <section class="pj-card pj-stack" aria-labelledby="accept-title">
+              <h2 id="accept-title" class="pj-h3">
+                {t('proposal.steps.acceptance')}
+              </h2>
+              <dl class="pj-dl">
+                <div>
+                  <dt>{t('proposal.acceptance.me')}</dt>
+                  <dd class="pj-row" style="--pj-row-gap: var(--pj-space-2)">
+                    <Icon name={p.accepted_by_me ? 'circle-check' : 'clock'} size={16} />
+                    {p.accepted_by_me ? t('proposal.acceptance.done') : t('proposal.acceptance.waiting')}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t('proposal.acceptance.them')}</dt>
+                  <dd class="pj-row" style="--pj-row-gap: var(--pj-space-2)">
+                    <Icon name={p.accepted_by_them ? 'circle-check' : 'clock'} size={16} />
+                    {p.accepted_by_them ? t('proposal.acceptance.done') : t('proposal.acceptance.waiting')}
+                  </dd>
+                </div>
+              </dl>
+              <div class="pj-notice pj-notice--privacy">
+                <Icon name="lock" />
+                <span>
+                  {t('privacy.counterpartHidden')} {t('privacy.contactProtected')}
+                </span>
+              </div>
+              <div class="pj-actions-bar">
+                {has('accept') && (
+                  <a class="pj-btn pj-btn--primary" href="?confirm=accept#dlg-accept" data-open-dialog="dlg-accept">
+                    <Icon name="handshake" />
+                    {t('proposal.actions.accept')}
+                  </a>
+                )}
+                {has('decline') && (
+                  <a class="pj-btn pj-btn--ghost" href="?confirm=decline#dlg-decline" data-open-dialog="dlg-decline">
+                    {t('proposal.actions.decline')}
+                  </a>
+                )}
+              </div>
+            </section>
+          )}
+
+          {p.status === 'matched' && p.match_id && (
+            <section class="pj-card pj-card--accent pj-match-banner">
+              <Icon name="handshake" size={32} />
+              <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-1)">
+                <h2 class="pj-h3">{t('connection.matchTitle')}</h2>
+                <p class="pj-muted">{counterpartLabel}</p>
+              </div>
+              <a class="pj-btn pj-btn--primary" style="margin-left: auto" href={`/app/connections/${p.match_id}`}>
+                {t('proposal.actions.viewConnection')}
+                <Icon name="arrow-right" />
+              </a>
+            </section>
+          )}
+
+          {has('withdraw') && (
+            <div>
+              <a class="pj-btn pj-btn--ghost" href="?confirm=withdraw#dlg-withdraw" data-open-dialog="dlg-withdraw">
+                <Icon name="undo" />
+                {t('proposal.actions.withdraw')}
+              </a>
+            </div>
+          )}
+
+          {has('accept') && (
+            <ConfirmDialog
+              id="accept"
+              title={t('proposal.confirm.acceptTitle')}
+              body={t('proposal.confirm.acceptBody')}
+              confirmLabel={t('proposal.actions.accept')}
+              intent="accept"
+            />
+          )}
+          {has('decline') && (
+            <ConfirmDialog
+              id="decline"
+              title={t('proposal.confirm.declineTitle')}
+              body={t('proposal.confirm.declineBody')}
+              confirmLabel={t('proposal.actions.decline')}
+              intent="decline"
+              danger
+            />
+          )}
+          {has('withdraw') && (
+            <ConfirmDialog
+              id="withdraw"
+              title={t('proposal.confirm.withdrawTitle')}
+              body={t('proposal.confirm.withdrawBody')}
+              confirmLabel={t('proposal.actions.withdraw')}
+              intent="withdraw"
+              danger
+            />
+          )}
+        </div>
+
+        <aside class="pj-card pj-stack" aria-labelledby="demand-title">
+          <span class="pj-eyebrow">{t('proposal.forDemand')}</span>
+          <h2 id="demand-title" class="pj-h3">
+            <span class="pj-num">{demandRef(d.ref)}</span> · {d.neighborhood}
+          </h2>
+          <div class="pj-demand-hero__budget pj-money" style="font-size: var(--pj-text-2xl)">
+            {formatBudget(d.budget_min, d.budget_max, d.currency, locale, t('demand.upTo'))}
+          </div>
+          <StatusBadge kind="demand" status={d.status} />
+          <div class="pj-publisher">
+            <span class="pj-avatar pj-avatar--anon" aria-hidden="true">
+              <Icon name={p.counterpart.display_name ? 'user' : 'eye-off'} size={18} />
+            </span>
+            <div class="pj-stack" style="--pj-stack-gap: 2px">
+              <span class="pj-subtle">{p.my_role === 'owner' ? t('proposal.from') : t('proposal.to')}</span>
+              <b>{counterpartLabel}</b>
+            </div>
+          </div>
+          <a class="pj-btn" href={`/app/demands/${d.id}`}>
+            {t('proposal.actions.viewDemand')}
+          </a>
+        </aside>
+      </div>
+    )
+  }
+  <script src="../../../scripts/privacy-fields.ts"></script>
+</AppLayout>

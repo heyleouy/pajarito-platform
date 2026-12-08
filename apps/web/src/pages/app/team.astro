@@ -1,0 +1,59 @@
+---
+/** Org admins: their organization's members (role, status) and invitations. Others get 404 from the RPC. */
+import AppLayout from '../../layouts/AppLayout.astro';
+import AccountNav from '../../components/AccountNav.astro';
+import InviteForm from '../../components/InviteForm.astro';
+import PendingInvitations from '../../components/PendingInvitations.astro';
+import TeamMembers from '../../components/TeamMembers.astro';
+import { ACCOUNT_STATUSES, ORG_ROLES, type AccountStatus, type OrgRole } from '@pajarito/domain';
+import { db, DataError } from '../../lib/data';
+import { flashError, formObject, readForm, setFlash } from '../../lib/http';
+import { handleInvitationIntent, type InvitationOutcome } from '../../lib/invitations';
+
+const { t, locale, supabase, viewer } = Astro.locals;
+if (viewer?.orgRole !== 'org_admin') return new Response(null, { status: 404 });
+const self = '/app/team';
+let outcome: InvitationOutcome | null = null;
+let values: Record<string, string> = {};
+
+if (Astro.request.method === 'POST') {
+  values = formObject(await readForm(Astro.request));
+  if (values.intent === 'member') {
+    try {
+      const role = values.role as OrgRole;
+      const status = values.status as AccountStatus;
+      if (!ORG_ROLES.includes(role) || !ACCOUNT_STATUSES.includes(status)) throw new DataError('validation');
+      await db.team.setMember(supabase, values.user_id ?? '', role, status);
+      setFlash(Astro.cookies, { type: 'success', key: 'team.saved' });
+    } catch (e) {
+      flashError(Astro.cookies, e);
+    }
+    return Astro.redirect(self, 303);
+  }
+  outcome = await handleInvitationIntent({ cookies: Astro.cookies, supabase, locale, self }, values, (v) => db.team.invite(supabase, v));
+  if (outcome?.redirect) return Astro.redirect(outcome.redirect, 303);
+  if (outcome?.errors || outcome?.formError) Astro.response.status = 422;
+  Astro.response.headers.set('Cache-Control', 'no-store');
+}
+const team = await db.team.get(supabase);
+---
+
+<AppLayout title={t('team.title')} crumbs={[{ label: t('account.title'), href: '/app/profile' }, { label: t('team.title') }]} wide>
+  <div class="pj-page-head">
+    <div>
+      <h1 class="pj-h1">{t('team.title')}</h1>
+      <p>{t('team.lead', { organization: team.organization.name })}</p>
+    </div>
+  </div>
+  <div class="pj-settings-grid">
+    <AccountNav />
+    <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-6); min-width: 0">
+      <section class="pj-stack" aria-labelledby="members-title">
+        <h2 id="members-title" class="pj-h3">{t('team.members')}</h2>
+        <TeamMembers members={team.members} editable />
+      </section>
+      <InviteForm outcome={outcome} values={values} kind={team.organization.kind} />
+      <PendingInvitations invitations={team.invitations} />
+    </div>
+  </div>
+</AppLayout>

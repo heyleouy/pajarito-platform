@@ -1,0 +1,72 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import Icon from '../../components/Icon.astro';
+import State from '../../components/State.astro';
+import { demandRef, formatRelative, notificationHref } from '@pajarito/domain';
+import { db } from '../../lib/data';
+import { flashError, readForm, setFlash } from '../../lib/http';
+
+const { t, locale, supabase } = Astro.locals;
+if (Astro.request.method === 'POST') {
+  const form = await readForm(Astro.request);
+  const ids = form
+    .getAll('id')
+    .map(String)
+    .filter((x) => /^[0-9a-f-]{36}$/i.test(x));
+  try {
+    await db.markRead(supabase, ids.length ? ids : null);
+    setFlash(Astro.cookies, { type: 'success', key: 'common.saved' });
+  } catch (e) {
+    flashError(Astro.cookies, e);
+  }
+  return Astro.redirect('/app/notifications', 303);
+}
+const items = await db.notifications(supabase, 100);
+const unread = items.filter((n) => !n.read_at).length;
+---
+
+<AppLayout title={t('notifications.title')} crumbs={[{ label: t('notifications.title') }]}>
+  <div class="pj-page-head">
+    <div>
+      <h1 class="pj-h1">{t('notifications.title')}</h1>
+      {unread > 0 && <p>{t('common.unreadCount', { count: unread })}</p>}
+    </div>
+    {
+      unread > 0 && (
+        <form method="post">
+          <button class="pj-btn" type="submit">
+            <Icon name="check" />
+            {t('notifications.markAllRead')}
+          </button>
+        </form>
+      )
+    }
+  </div>
+  {
+    items.length === 0 ? (
+      <State icon="bell" title={t('notifications.empty.title')} body={t('notifications.empty.body')} />
+    ) : (
+      <ul class="pj-card pj-card--flush pj-list pj-list--divided">
+        {items.map((n) => (
+          <li>
+            <a class="pj-notification" href={notificationHref(n)} data-unread={n.read_at ? undefined : ''}>
+              <Icon name={n.kind === 'connection_accepted' ? 'handshake' : n.kind === 'proposal_received' ? 'inbox' : 'bell'} size={18} />
+              <div>
+                <span class="pj-notification__text">{t.dyn(`notifications.kinds.${n.kind}`, { ref: n.demand_ref ? demandRef(n.demand_ref) : '' })}</span>
+                <span class="pj-subtle">
+                  {formatRelative(n.created_at, locale)}
+                  {!n.read_at && (
+                    <>
+                      {' '}
+                      · <b>{t('notifications.unread')}</b>
+                    </>
+                  )}
+                </span>
+              </div>
+            </a>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</AppLayout>

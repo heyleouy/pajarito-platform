@@ -1,0 +1,59 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import Icon from '../../components/Icon.astro';
+import DemandCard from '../../components/DemandCard.astro';
+import State from '../../components/State.astro';
+import type { DemandStatus } from '@pajarito/domain';
+import { db } from '../../lib/data';
+
+const { t, supabase } = Astro.locals;
+const TABS: Record<'active' | 'draft' | 'history' | 'archived', DemandStatus[]> = {
+  active: ['active'],
+  draft: ['draft'],
+  history: ['closed'],
+  archived: ['archived'],
+};
+type Tab = keyof typeof TABS;
+const raw = Astro.url.searchParams.get('tab') ?? 'active';
+const tab: Tab = raw in TABS ? (raw as Tab) : 'active';
+const all = await db.myDemands(supabase, ['active', 'draft', 'closed', 'archived']);
+const counts = Object.fromEntries((Object.keys(TABS) as Tab[]).map((k) => [k, all.filter((d) => TABS[k].includes(d.status)).length])) as Record<Tab, number>;
+const rows = all.filter((d) => TABS[tab].includes(d.status));
+---
+
+<AppLayout title={t('myDemands.title')} crumbs={[{ label: t('myDemands.title') }]}>
+  <div class="pj-page-head">
+    <div>
+      <h1 class="pj-h1">{t('myDemands.title')}</h1>
+      <p>{t('myDemands.lead')}</p>
+    </div>
+    <a class="pj-btn pj-btn--primary" href="/app/demands/new"><Icon name="plus" />{t('myDemands.newDemand')}</a>
+  </div>
+  <nav class="pj-tabs" aria-label={t('myDemands.title')} style="margin-bottom: var(--pj-space-5)">
+    {
+      (Object.keys(TABS) as Tab[]).map((k) => (
+        <a class="pj-tab" href={`/app/my-demands?tab=${k}`} aria-current={tab === k ? 'page' : undefined}>
+          {t(`myDemands.tabs.${k}`)} <span class="pj-subtle pj-num">{counts[k]}</span>
+        </a>
+      ))
+    }
+  </nav>
+  {
+    rows.length === 0 ? (
+      <State icon="file-text" title={t(`myDemands.empty.${tab}.title`)} body={t(`myDemands.empty.${tab}.body`)}>
+        {(tab === 'active' || tab === 'draft') && (
+          <a class="pj-btn pj-btn--primary" href="/app/demands/new">
+            <Icon name="plus" />
+            {t('myDemands.newDemand')}
+          </a>
+        )}
+      </State>
+    ) : (
+      <div class="pj-card-list">
+        {rows.map((d) => (
+          <DemandCard demand={d} headingLevel={2} showPublisher={false} />
+        ))}
+      </div>
+    )
+  }
+</AppLayout>

@@ -1,0 +1,20 @@
+---
+import { LOCALES } from '@pajarito/domain';
+import { dictionaries } from '@pajarito/domain/i18n';
+const { t, locale } = Astro.locals;
+---
+
+<form method="post" action="/api/preferences" class="pj-locale-form">
+  <input type="hidden" name="next" value={Astro.url.pathname + Astro.url.search} />
+  <label class="pj-sr-only" for="pj-locale">{t('common.language')}</label>
+  <select id="pj-locale" name="locale" class="pj-select" data-autosubmit>
+    {
+      LOCALES.map((l) => (
+        <option value={l} selected={l === locale} lang={l}>
+          {dictionaries[l].meta.name}
+        </option>
+      ))
+    }
+  </select>
+  <noscript><button class="pj-btn pj-btn--sm" type="submit">{t('common.apply')}</button></noscript>
+</form>

@@ -1,0 +1,226 @@
+---
+/**
+ * Sign in with email + password, or with a 6-digit code sent by email (Supabase email OTP,
+ * existing accounts only). Both paths answer the same way whether or not the email has an
+ * account, so the form cannot be used to discover who is registered.
+ */
+import PublicLayout from '../layouts/PublicLayout.astro';
+import Icon from '../components/Icon.astro';
+import { isLocal } from '../lib/env';
+import { clientIp, readForm, safeNext, throttle } from '../lib/http';
+
+type Step = 'password' | 'code-email' | 'code-verify';
+const { t, supabase } = Astro.locals;
+const next = safeNext(Astro.url.searchParams.get('next'));
+if (Astro.locals.viewer?.status === 'active' && Astro.request.method === 'GET') return Astro.redirect(next, 303);
+
+let step: Step = Astro.url.searchParams.get('method') === 'code' ? 'code-email' : 'password';
+let error: string | null = null;
+let info: string | null = null;
+let email = '';
+
+if (Astro.request.method === 'POST') {
+  const form = await readForm(Astro.request);
+  const intent = String(form.get('intent') ?? 'password');
+  email = String(form.get('email') ?? '')
+    .trim()
+    .toLowerCase()
+    .slice(0, 254);
+  const ip = clientIp(Astro.request, Astro.clientAddress);
+  const allowed = throttle(`login:${ip}`, 20, 15 * 60_000) && throttle(`login:${email}`, 8, 15 * 60_000);
+
+  if (intent === 'send-code') {
+    step = 'code-email';
+    if (!allowed || !throttle(`login-code:${email}`, 3, 15 * 60_000)) error = 'rate_limited';
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) error = 'invalid_credentials';
+    else {
+      // Errors (unknown email, provider limits) are not shown: the answer must not reveal accounts.
+      await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+      step = 'code-verify';
+      info = 'auth.codeSent';
+    }
+  } else if (intent === 'verify-code') {
+    step = 'code-verify';
+    const token = String(form.get('code') ?? '').replace(/\s/g, '');
+    if (!allowed) error = 'rate_limited';
+    else if (!/^\d{6}$/.test(token)) error = 'code_invalid';
+    else {
+      const { error: authError } = await supabase.auth.verifyOtp({ email, token, type: 'email' });
+      if (!authError) return Astro.redirect(safeNext(form.get('next'), '/app'), 303);
+      error = 'code_invalid';
+    }
+  } else {
+    const password = String(form.get('password') ?? '');
+    if (!allowed) error = 'rate_limited';
+    else if (!email || !password) error = 'invalid_credentials';
+    else {
+      const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
+      if (!authError) return Astro.redirect(safeNext(form.get('next'), '/app'), 303);
+      error = 'invalid_credentials';
+    }
+  }
+  if (error) Astro.response.status = error === 'rate_limited' ? 429 : 401;
+  Astro.response.headers.set('Cache-Control', 'no-store');
+}
+const errorText = error === 'code_invalid' ? t('auth.codeInvalid') : error ? t(`errors.codes.${error as 'invalid_credentials' | 'rate_limited'}`) : null;
+const nextQuery = next !== '/app' ? `next=${encodeURIComponent(next)}` : '';
+const tabHref = (method: 'password' | 'code') => `/login?${[method === 'code' ? 'method=code' : '', nextQuery].filter(Boolean).join('&')}`.replace(/\?$/, '');
+---
+
+<PublicLayout title={t('auth.loginTitle')}>
+  <div class="pj-auth-card">
+    <header>
+      <h1>{t('auth.loginTitle')}</h1>
+      <p class="pj-muted">{t('auth.loginLead')}</p>
+    </header>
+    <nav class="pj-tabs pj-login-tabs" aria-label={t('auth.loginTitle')}>
+      <a class="pj-tab" href={tabHref('password')} aria-current={step === 'password' ? 'page' : undefined}>{t('auth.methodPassword')}</a>
+      <a class="pj-tab" href={tabHref('code')} aria-current={step !== 'password' ? 'page' : undefined}>{t('auth.methodCode')}</a>
+    </nav>
+    {
+      errorText && (
+        <div class="pj-notice pj-notice--danger" role="alert">
+          <Icon name="circle-alert" />
+          <span>{errorText}</span>
+        </div>
+      )
+    }
+    {
+      info && !error && (
+        <div class="pj-notice pj-notice--info" role="status">
+          <Icon name="mail" />
+          <span>{t('auth.codeSent')}</span>
+        </div>
+      )
+    }
+
+    {
+      step === 'password' && (
+        <form method="post" class="pj-card pj-stack" novalidate>
+          <input type="hidden" name="next" value={next} />
+          <input type="hidden" name="intent" value="password" />
+          <div class="pj-field">
+            <label class="pj-label" for="email">
+              {t('auth.email')}
+            </label>
+            <input
+              class="pj-input"
+              id="email"
+              name="email"
+              type="email"
+              autocomplete="username"
+              required
+              value={email}
+              autofocus
+              aria-invalid={error ? 'true' : undefined}
+            />
+          </div>
+          <div class="pj-field">
+            <div class="pj-row pj-between">
+              <label class="pj-label" for="password">
+                {t('auth.password')}
+              </label>
+              <a class="pj-subtle" href="/forgot-password">
+                {t('auth.forgot')}
+              </a>
+            </div>
+            <input
+              class="pj-input"
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              aria-invalid={error ? 'true' : undefined}
+            />
+          </div>
+          <button class="pj-btn pj-btn--primary pj-btn--block" type="submit">
+            {t('auth.submit')}
+          </button>
+        </form>
+      )
+    }
+
+    {
+      step === 'code-email' && (
+        <form method="post" class="pj-card pj-stack" novalidate>
+          <input type="hidden" name="next" value={next} />
+          <input type="hidden" name="intent" value="send-code" />
+          <p class="pj-muted">{t('auth.codeLead')}</p>
+          <div class="pj-field">
+            <label class="pj-label" for="email">
+              {t('auth.email')}
+            </label>
+            <input
+              class="pj-input"
+              id="email"
+              name="email"
+              type="email"
+              autocomplete="username"
+              required
+              value={email}
+              autofocus
+              aria-invalid={error ? 'true' : undefined}
+            />
+          </div>
+          <button class="pj-btn pj-btn--primary pj-btn--block" type="submit">
+            <Icon name="mail" />
+            {t('auth.codeSend')}
+          </button>
+        </form>
+      )
+    }
+
+    {
+      step === 'code-verify' && (
+        <>
+          <form method="post" class="pj-card pj-stack" novalidate>
+            <input type="hidden" name="next" value={next} />
+            <input type="hidden" name="intent" value="verify-code" />
+            <input type="hidden" name="email" value={email} />
+            <p class="pj-muted">
+              <b>{email}</b>
+            </p>
+            <div class="pj-field">
+              <label class="pj-label" for="code">
+                {t('auth.code')}
+              </label>
+              <input
+                class="pj-input pj-mono pj-code-input"
+                id="code"
+                name="code"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxlength="6"
+                required
+                autofocus
+                aria-describedby="code-hint"
+                aria-invalid={error ? 'true' : undefined}
+              />
+              <p class="pj-hint" id="code-hint">
+                {t('auth.codeHint')}
+              </p>
+            </div>
+            <button class="pj-btn pj-btn--primary pj-btn--block" type="submit">
+              {t('auth.codeSubmit')}
+            </button>
+          </form>
+          <form method="post" class="pj-row pj-between">
+            <input type="hidden" name="next" value={next} />
+            <input type="hidden" name="intent" value="send-code" />
+            <input type="hidden" name="email" value={email} />
+            <button class="pj-btn pj-btn--ghost pj-btn--sm" type="submit">
+              {t('auth.codeResend')}
+            </button>
+            <a class="pj-subtle" href={tabHref('code')}>
+              {t('auth.useOtherEmail')}
+            </a>
+          </form>
+        </>
+      )
+    }
+    {isLocal && step !== 'password' && <p class="pj-hint">{t('auth.resetLocalNote')}</p>}
+    <p class="pj-subtle">{t('auth.inviteOnly')}</p>
+  </div>
+</PublicLayout>

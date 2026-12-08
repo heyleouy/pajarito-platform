@@ -1,0 +1,70 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { formatDateTime, isAuditAction, isAuditEntity } from '@pajarito/domain';
+import { db } from '../../lib/data';
+
+const { t, locale, supabase } = Astro.locals;
+const action = (Astro.url.searchParams.get('action') ?? '').match(/^[a-z_.]{1,60}$/)?.[0] ?? null;
+const events = await db.admin.audit(supabase, action);
+/** Human label for an audit action; unknown actions (none expected, see parity test) fall back to the raw name. */
+const actionLabel = (a: string) => (isAuditAction(a) ? t.dyn(`taxonomy.auditAction.${a}`) : a);
+const entityLabel = (e: string) => (isAuditEntity(e) ? t.dyn(`taxonomy.auditEntity.${e}`) : e);
+// Filter options: actions present in the log, sorted by their human label.
+const actions = [...new Set((await db.admin.audit(supabase, null)).map((e) => e.action))].sort((x, y) => actionLabel(x).localeCompare(actionLabel(y), locale));
+const meta = (m: Record<string, unknown>) =>
+  Object.entries(m)
+    .map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`)
+    .join(' · ');
+---
+
+<AdminLayout title={t('admin.audit.title')}>
+  <p class="pj-muted" style="margin-bottom: var(--pj-space-4)">{t('admin.audit.lead')}</p>
+  <form method="get" class="pj-row" style="margin-bottom: var(--pj-space-4)">
+    <label class="pj-label" for="action">{t('admin.audit.filter')}</label>
+    <select class="pj-select" id="action" name="action" style="width: auto" data-autosubmit>
+      <option value="">{t('admin.audit.all')}</option>
+      {
+        actions.map((a) => (
+          <option value={a} selected={a === action}>
+            {actionLabel(a)}
+          </option>
+        ))
+      }
+    </select>
+    <noscript><button class="pj-btn pj-btn--sm" type="submit">{t('common.apply')}</button></noscript>
+  </form>
+  <div class="pj-table-wrap pj-card pj-card--flush">
+    <table class="pj-table pj-table--stack">
+      <caption class="pj-sr-only">{t('admin.audit.title')}</caption>
+      <thead
+        ><tr
+          ><th scope="col">{t('admin.audit.when')}</th><th scope="col">{t('admin.audit.actor')}</th><th scope="col">{t('admin.audit.action')}</th><th
+            scope="col">{t('admin.audit.entity')}</th
+          ><th scope="col">{t('admin.audit.details')}</th></tr
+        ></thead
+      >
+      <tbody>
+        {
+          events.map((e) => (
+            <tr>
+              <td data-label={t('admin.audit.when')} class="pj-num">
+                {formatDateTime(e.created_at, locale)}
+              </td>
+              <td data-label={t('admin.audit.actor')}>{e.actor_name ?? t('admin.audit.system')}</td>
+              <th scope="row" data-label={t('admin.audit.action')}>
+                {actionLabel(e.action)} <span class="pj-subtle pj-mono pj-audit-code">({e.action})</span>
+              </th>
+              <td data-label={t('admin.audit.entity')}>
+                {entityLabel(e.entity_type)}
+                {e.entity_id ? <span class="pj-subtle pj-mono"> {e.entity_id.slice(0, 8)}</span> : null}
+              </td>
+              <td data-label={t('admin.audit.details')} class="pj-subtle" style="overflow-wrap: anywhere">
+                {meta(e.metadata)}
+              </td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+</AdminLayout>

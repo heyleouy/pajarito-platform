@@ -1,0 +1,163 @@
+---
+/** Super admin: edit a user's name, visible category, organization and role, and their super admin access. */
+import { z } from 'zod';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import Icon from '../../../components/Icon.astro';
+import FormError from '../../../components/FormError.astro';
+import { ORG_ROLES, PROFESSIONAL_CATEGORIES, containsContactInfo, fieldErrors, toErrorCode } from '@pajarito/domain';
+import type { TKey } from '@pajarito/domain/i18n';
+import { db } from '../../../lib/data';
+import { flashError, formObject, readForm, setFlash } from '../../../lib/http';
+
+const { t, supabase, user } = Astro.locals;
+const id = Astro.params.id ?? '';
+if (!/^[0-9a-f-]{36}$/i.test(id)) return new Response(null, { status: 404 });
+const self = `/admin/users/${id}`;
+const schema = z.object({
+  display_name: z
+    .string()
+    .trim()
+    .min(2, 'too_short')
+    .max(80)
+    .refine((v) => !containsContactInfo(v), 'contact_info_detected'),
+  category: z.enum(PROFESSIONAL_CATEGORIES),
+  organization_id: z.uuid(),
+  role: z.enum(ORG_ROLES),
+});
+let values: Record<string, string> = {};
+let errors: Record<string, string> = {};
+let formError: string | null = null;
+
+if (Astro.request.method === 'POST') {
+  values = formObject(await readForm(Astro.request));
+  if (values.intent === 'platform-admin') {
+    try {
+      await db.admin.setPlatformAdmin(supabase, id, values.enabled === '1');
+      setFlash(Astro.cookies, { type: 'success', key: 'admin.members.saved' });
+    } catch (e) {
+      flashError(Astro.cookies, e);
+    }
+    return Astro.redirect(self, 303);
+  }
+  const parsed = schema.safeParse(values);
+  if (!parsed.success) errors = fieldErrors(parsed.error);
+  else {
+    try {
+      await db.admin.updateMember(supabase, id, parsed.data);
+      setFlash(Astro.cookies, { type: 'success', key: 'admin.members.saved' });
+      return Astro.redirect(self, 303);
+    } catch (e) {
+      formError = toErrorCode(e);
+    }
+  }
+  Astro.response.status = 422;
+}
+
+const [users, organizations] = await Promise.all([db.admin.users(supabase, null, null), db.admin.organizations(supabase, null)]);
+const member = users.find((u) => u.user_id === id);
+if (!member) return new Response(null, { status: 404 });
+const failed = Astro.request.method === 'POST';
+const v = {
+  display_name: failed ? (values.display_name ?? '') : member.display_name,
+  category: failed ? values.category : member.category,
+  organization_id: failed ? values.organization_id : (member.organization_id ?? ''),
+  role: failed ? values.role : (member.org_role ?? 'agent'),
+};
+const isSelf = id === user?.id;
+const field = (name: string) => ({
+  id: `m-${name}`,
+  name,
+  'aria-invalid': errors[name] ? ('true' as const) : undefined,
+  'aria-describedby': errors[name] ? `m-${name}-error` : undefined,
+});
+---
+
+<AdminLayout title={member.display_name}>
+  <p style="margin-bottom: var(--pj-space-4)">
+    <a class="pj-link pj-back" href="/admin/users"><Icon name="arrow-left" size={16} /> {t('admin.members.back')}</a>
+  </p>
+  <div class="pj-two-col">
+    <section class="pj-card pj-stack" aria-labelledby="member-edit">
+      <div>
+        <h2 id="member-edit" class="pj-h3">{t('admin.members.editTitle')}</h2>
+        <p class="pj-muted">{member.email}</p>
+      </div>
+      {
+        formError && (
+          <div class="pj-notice pj-notice--danger" role="alert">
+            <Icon name="circle-alert" />
+            <span>{t(`errors.codes.${formError}` as TKey)}</span>
+          </div>
+        )
+      }
+      <form method="post" class="pj-stack" novalidate>
+        <div class="pj-form-grid">
+          <div class="pj-field">
+            <label class="pj-label" for="m-display_name">{t('admin.members.name')}</label>
+            <input class="pj-input" {...field('display_name')} required maxlength="80" value={v.display_name} />
+            <FormError id="m-display_name-error" code={errors.display_name} />
+          </div>
+          <div class="pj-field">
+            <label class="pj-label" for="m-category">{t('admin.members.category')}</label>
+            <select class="pj-select" {...field('category')} aria-describedby="m-category-hint">
+              {
+                PROFESSIONAL_CATEGORIES.map((c) => (
+                  <option value={c} selected={v.category === c}>
+                    {t(`taxonomy.category.${c}`)}
+                  </option>
+                ))
+              }
+            </select>
+            <p class="pj-hint" id="m-category-hint">{t('admin.members.categoryHint')}</p>
+          </div>
+          <div class="pj-field">
+            <label class="pj-label" for="m-organization_id">{t('admin.members.organization')}</label>
+            <select class="pj-select" {...field('organization_id')} required>
+              {!v.organization_id && <option value="">{t('admin.members.noOrg')}</option>}
+              {
+                organizations.map((o) => (
+                  <option value={o.id} selected={v.organization_id === o.id}>
+                    {o.name}
+                  </option>
+                ))
+              }
+            </select>
+            <FormError id="m-organization_id-error" code={errors.organization_id} />
+          </div>
+          <div class="pj-field">
+            <label class="pj-label" for="m-role">{t('admin.members.role')}</label>
+            <select class="pj-select" {...field('role')}>
+              {
+                ORG_ROLES.map((r) => (
+                  <option value={r} selected={v.role === r}>
+                    {t(`taxonomy.orgRole.${r}`)}
+                  </option>
+                ))
+              }
+            </select>
+          </div>
+        </div>
+        <div>
+          <button class="pj-btn pj-btn--primary" type="submit"><Icon name="check" />{t('admin.orgs.save')}</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="pj-card pj-stack" aria-labelledby="member-admin">
+      <h2 id="member-admin" class="pj-h3">{t('admin.members.superAdmin')}</h2>
+      <p class="pj-muted">{t('admin.members.superAdminHint')}</p>
+      {
+        !isSelf && (
+          <form method="post">
+            <input type="hidden" name="intent" value="platform-admin" />
+            <input type="hidden" name="enabled" value={member.is_admin ? '0' : '1'} />
+            <button class:list={['pj-btn', member.is_admin ? 'pj-btn--danger' : '']} type="submit">
+              <Icon name="shield" />
+              {member.is_admin ? t('admin.members.revokeAdmin') : t('admin.members.grantAdmin')}
+            </button>
+          </form>
+        )
+      }
+    </section>
+  </div>
+</AdminLayout>

@@ -1,0 +1,289 @@
+---
+/**
+ * Demand detail. Non-owners can send one private proposal while the demand is active.
+ * Owners manage the demand. ?fragment=1 returns only the summary (Discover detail drawer).
+ */
+import AppLayout from '../../../layouts/AppLayout.astro';
+import Icon from '../../../components/Icon.astro';
+import DemandSummary from '../../../components/DemandSummary.astro';
+import PrivacyTextarea from '../../../components/PrivacyTextarea.astro';
+import ConfirmDialog from '../../../components/ConfirmDialog.astro';
+import State from '../../../components/State.astro';
+import StatusBadge from '../../../components/StatusBadge.astro';
+import { REPORT_REASONS, demandRef, fieldErrors, proposalInput, toErrorCode, type ReportReason } from '@pajarito/domain';
+import { DataError, db, type DemandDetail } from '../../../lib/data';
+import { flashError, readForm, setFlash } from '../../../lib/http';
+
+const { t, supabase } = Astro.locals;
+const id = Astro.params.id ?? '';
+if (!/^[0-9a-f-]{36}$/i.test(id)) return new Response(null, { status: 404 });
+const fragment = Astro.url.searchParams.get('fragment') === '1';
+
+let errors: Record<string, string> = {};
+let message = '';
+let formError: string | null = null;
+const self = `/app/demands/${id}`;
+
+if (Astro.request.method === 'POST') {
+  const form = await readForm(Astro.request);
+  const intent = String(form.get('intent') ?? '');
+  try {
+    switch (intent) {
+      case 'propose': {
+        message = String(form.get('message') ?? '');
+        const parsed = proposalInput.safeParse({ message, idempotency_key: form.get('idempotency_key') });
+        if (!parsed.success) {
+          errors = fieldErrors(parsed.error);
+          break;
+        }
+        const proposalId = await db.submitProposal(supabase, id, parsed.data.message, parsed.data.idempotency_key);
+        setFlash(Astro.cookies, { type: 'success', key: 'proposal.form.sent' });
+        return Astro.redirect(`/app/proposals/${proposalId}`, 303);
+      }
+      case 'publish':
+        await db.publishDemand(supabase, id);
+        setFlash(Astro.cookies, { type: 'success', key: 'demand.new.published' });
+        return Astro.redirect(self, 303);
+      case 'close':
+        await db.closeDemand(supabase, id);
+        setFlash(Astro.cookies, { type: 'success', key: 'demand.closed' });
+        return Astro.redirect(self, 303);
+      case 'archive':
+        await db.archiveDemand(supabase, id);
+        setFlash(Astro.cookies, { type: 'success', key: 'demand.archived' });
+        return Astro.redirect('/app/my-demands?tab=archived', 303);
+      case 'report': {
+        const reason = String(form.get('reason') ?? '') as ReportReason;
+        const details =
+          String(form.get('details') ?? '')
+            .trim()
+            .slice(0, 1000) || null;
+        if (!REPORT_REASONS.includes(reason)) {
+          formError = 'validation';
+          break;
+        }
+        await db.reportDemand(supabase, id, reason, details);
+        setFlash(Astro.cookies, { type: 'success', key: 'demand.report.sent' });
+        return Astro.redirect(self, 303);
+      }
+      default:
+        formError = 'validation';
+    }
+  } catch (e) {
+    const code = toErrorCode(e);
+    if (intent === 'propose' && ['contact_info_detected', 'validation'].includes(code)) {
+      errors = { message: code };
+    } else {
+      flashError(Astro.cookies, e);
+      return Astro.redirect(self, 303);
+    }
+  }
+  Astro.response.status = 422;
+}
+
+let demand: DemandDetail | null = null;
+try {
+  demand = await db.getDemand(supabase, id);
+} catch (e) {
+  if (!(e instanceof DataError) || e.code !== 'not_found') throw e;
+}
+
+if (fragment) {
+  // Partial for the Discover preview pane; no layout, no scripts.
+  Astro.response.headers.set('Vary', 'Cookie');
+}
+const idempotencyKey = crypto.randomUUID();
+const title = demand ? `${demandRef(demand.ref)} · ${demand.neighborhood}` : t('errors.notFoundTitle');
+if (!demand) Astro.response.status = 404;
+const breakdown = demand?.proposal_breakdown ?? {};
+---
+
+{
+  fragment ? (
+    demand ? (
+      <div class="pj-stack">
+        <DemandSummary demand={demand} headingLevel={3} />
+        <a class="pj-btn pj-btn--primary" href={self}>
+          {demand.can_propose ? t('demand.actions.propose') : demand.my_proposal ? t('demand.actions.viewMyProposal') : t('common.viewDetails')}
+          <Icon name="arrow-right" />
+        </a>
+      </div>
+    ) : (
+      <State variant="permission" title={t('errors.notFoundTitle')} body={t('errors.notFoundBody')} headingLevel={3} />
+    )
+  ) : (
+    <AppLayout
+      title={title}
+      back="/app/discover"
+      crumbs={[
+        { label: demand?.is_mine ? t('nav.myDemands') : t('nav.discover'), href: demand?.is_mine ? '/app/my-demands' : '/app/discover' },
+        { label: demand ? demandRef(demand.ref) : '—' },
+      ]}
+    >
+      {!demand ? (
+        <State variant="permission" title={t('errors.notFoundTitle')} body={t('errors.notFoundBody')}>
+          <a class="pj-btn" href="/app/discover">
+            {t('nav.discover')}
+          </a>
+        </State>
+      ) : (
+        <div class="pj-two-col">
+          <article class="pj-card" style="padding: var(--pj-space-6)">
+            <DemandSummary demand={demand} />
+          </article>
+
+          <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-4)">
+            {formError && (
+              <div class="pj-notice pj-notice--danger" role="alert">
+                <Icon name="circle-alert" />
+                <span>{t.dyn(`errors.codes.${formError}`)}</span>
+              </div>
+            )}
+
+            {demand.is_mine ? (
+              <section class="pj-card pj-stack" aria-labelledby="manage-title">
+                <h2 id="manage-title" class="pj-h3">
+                  {t('myDemands.title')}
+                </h2>
+                {demand.status === 'active' && (
+                  <dl class="pj-dl">
+                    {Object.entries(breakdown).map(([status, n]) => (
+                      <div>
+                        <dt>
+                          <StatusBadge kind="proposal" status={status as never} />
+                        </dt>
+                        <dd class="pj-num">{n}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                <div class="pj-actions-bar">
+                  <a class="pj-btn pj-btn--primary" href={`/app/proposals?tab=received&demand=${demand.id}`}>
+                    <Icon name="inbox" />
+                    {t('demand.actions.viewProposals')}
+                  </a>
+                  {(demand.status === 'draft' || demand.status === 'active') && (
+                    <a class="pj-btn" href={`${self}/edit`}>
+                      <Icon name="pencil" />
+                      {t('demand.actions.edit')}
+                    </a>
+                  )}
+                  {demand.status === 'draft' && (
+                    <form method="post">
+                      <button class="pj-btn" type="submit" name="intent" value="publish">
+                        <Icon name="send" />
+                        {t('demand.actions.publish')}
+                      </button>
+                    </form>
+                  )}
+                  {demand.status === 'active' && (
+                    <a class="pj-btn" href={`?confirm=close#dlg-close`} data-open-dialog="dlg-close">
+                      <Icon name="lock" />
+                      {t('demand.actions.close')}
+                    </a>
+                  )}
+                  {demand.status !== 'archived' && (
+                    <a class="pj-btn pj-btn--ghost" href={`?confirm=archive#dlg-archive`} data-open-dialog="dlg-archive">
+                      <Icon name="archive" />
+                      {t('demand.actions.archive')}
+                    </a>
+                  )}
+                </div>
+                <ConfirmDialog
+                  id="close"
+                  title={t('demand.confirm.closeTitle')}
+                  body={t('demand.confirm.closeBody')}
+                  confirmLabel={t('demand.actions.close')}
+                  intent="close"
+                  danger
+                />
+                <ConfirmDialog
+                  id="archive"
+                  title={t('demand.confirm.archiveTitle')}
+                  body={t('demand.confirm.archiveBody')}
+                  confirmLabel={t('demand.actions.archive')}
+                  intent="archive"
+                />
+              </section>
+            ) : demand.my_proposal ? (
+              <section class="pj-card pj-stack" aria-labelledby="mine-title">
+                <h2 id="mine-title" class="pj-h3">
+                  {t('proposal.alreadySent')}
+                </h2>
+                <StatusBadge kind="proposal" status={demand.my_proposal.status} />
+                <a class="pj-btn pj-btn--primary" href={`/app/proposals/${demand.my_proposal.id}`}>
+                  {t('demand.actions.viewMyProposal')}
+                  <Icon name="arrow-right" />
+                </a>
+              </section>
+            ) : demand.can_propose ? (
+              <section class="pj-card" aria-labelledby="propose-title" id="propose">
+                <form method="post" class="pj-stack" novalidate>
+                  <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-1)">
+                    <h2 id="propose-title" class="pj-h3">
+                      {t('proposal.form.title')}
+                    </h2>
+                    <p class="pj-muted">{t('proposal.form.lead')}</p>
+                  </div>
+                  <input type="hidden" name="idempotency_key" value={idempotencyKey} />
+                  <PrivacyTextarea
+                    id="message"
+                    name="message"
+                    label={t('proposal.form.message')}
+                    value={message}
+                    placeholder={t('proposal.form.placeholder')}
+                    hint={t('proposal.form.hint')}
+                    maxlength={800}
+                    minlength={10}
+                    required
+                    error={errors.message}
+                  />
+                  <div class="pj-notice pj-notice--privacy">
+                    <Icon name="lock" />
+                    <span>{t('privacy.contactProtected')}</span>
+                  </div>
+                  <button class="pj-btn pj-btn--primary pj-btn--block" type="submit" name="intent" value="propose">
+                    <Icon name="send" />
+                    {t('proposal.form.submit')}
+                  </button>
+                </form>
+              </section>
+            ) : null}
+
+            {!demand.is_mine && (
+              <details class="pj-card">
+                <summary class="pj-row" style="cursor: pointer">
+                  <Icon name="flag" size={16} />
+                  {t('demand.actions.report')}
+                </summary>
+                <form method="post" class="pj-stack" style="margin-top: var(--pj-space-4)">
+                  <p class="pj-muted">{t('demand.report.lead')}</p>
+                  <div class="pj-field">
+                    <label class="pj-label" for="reason">
+                      {t('demand.report.reason')}
+                    </label>
+                    <select class="pj-select" id="reason" name="reason" required>
+                      {REPORT_REASONS.map((r) => (
+                        <option value={r}>{t(`taxonomy.reportReason.${r}`)}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div class="pj-field">
+                    <label class="pj-label" for="details">
+                      {t('demand.report.details')} <span class="pj-optional">({t('common.optional')})</span>
+                    </label>
+                    <textarea class="pj-textarea" id="details" name="details" rows="3" maxlength="1000" />
+                  </div>
+                  <button class="pj-btn" type="submit" name="intent" value="report">
+                    {t('demand.report.submit')}
+                  </button>
+                </form>
+              </details>
+            )}
+          </div>
+        </div>
+      )}
+      <script src="../../../scripts/privacy-fields.ts" />
+    </AppLayout>
+  )
+}

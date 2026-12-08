@@ -1,0 +1,26 @@
+---
+/** Status is always conveyed with text, never color alone. */
+import type { DemandStatus, ProposalStatus } from '@pajarito/domain';
+interface Props {
+  kind: 'demand' | 'proposal';
+  status: DemandStatus | ProposalStatus;
+}
+const { kind, status } = Astro.props;
+const { t } = Astro.locals;
+const tone: Record<string, string> = {
+  active: 'active',
+  draft: 'neutral',
+  closed: 'neutral',
+  archived: 'neutral',
+  proposal_sent: 'info',
+  interest_confirmed: 'pending',
+  awaiting_acceptance: 'pending',
+  matched: 'success',
+  declined: 'danger',
+  withdrawn: 'neutral',
+  cancelled: 'neutral',
+};
+const label = kind === 'demand' ? t.dyn(`taxonomy.demandStatus.${status}`) : t.dyn(`taxonomy.proposalStatus.${status}`);
+---
+
+<span class:list={['pj-badge', `pj-badge--${tone[status] ?? 'neutral'}`]} data-status={status}>{label}</span>

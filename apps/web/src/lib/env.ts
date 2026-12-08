@@ -1,0 +1,25 @@
+/** Server environment, validated once at startup. */
+import { z } from 'zod';
+
+const schema = z.object({
+  SUPABASE_URL: z.url(),
+  SUPABASE_ANON_KEY: z.string().min(20),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().min(20).optional(),
+  APP_URL: z.url().default('http://127.0.0.1:4400'),
+  MAIL_UI_URL: z.string().optional(),
+  /** Outgoing mail. Resend in pilot/production; locally, without a key, mail goes to Mailpit (MAIL_UI_URL). */
+  RESEND_API_KEY: z.string().min(10).optional(),
+  MAIL_FROM: z.string().default('pajarito <no-reply@pajarito.local>'),
+  /** Set to 1 only behind a reverse proxy that appends the client address to X-Forwarded-For. */
+  TRUST_PROXY: z.enum(['0', '1']).default('0'),
+  PAJARITO_ENV: z.enum(['local', 'pilot', 'production']).default('local'),
+});
+
+const source = { ...import.meta.env, ...(typeof process !== 'undefined' ? process.env : {}) };
+const parsed = schema.safeParse(source);
+if (!parsed.success) {
+  // Names only; values are never logged.
+  throw new Error(`Invalid server environment: ${parsed.error.issues.map((i) => i.path.join('.')).join(', ')}`);
+}
+export const env = parsed.data;
+export const isLocal = env.PAJARITO_ENV === 'local';

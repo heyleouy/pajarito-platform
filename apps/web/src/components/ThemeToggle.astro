@@ -1,0 +1,52 @@
+---
+/**
+ * Appearance menu: a disclosure that lists Dark / Light / System, with the current choice checked.
+ * Each option is a submit button, so it works without JavaScript; persisted in profile and cookie.
+ */
+import Icon from './Icon.astro';
+const { t, theme } = Astro.locals;
+const OPTIONS = [
+  { value: 'dark', icon: 'moon' },
+  { value: 'light', icon: 'sun' },
+  { value: 'system', icon: 'monitor' },
+] as const;
+const current = OPTIONS.find((o) => o.value === theme) ?? OPTIONS[0];
+const label = `${t('common.themeToggle')}: ${t(`account.theme.${current.value}`)}`;
+---
+
+<details class="pj-menu" data-menu>
+  <summary class="pj-icon-btn" aria-label={label} title={label}><Icon name={current.icon} /></summary>
+  <form method="post" action="/api/preferences" class="pj-menu__panel" aria-label={t('account.theme.label')}>
+    <input type="hidden" name="next" value={Astro.url.pathname + Astro.url.search} />
+    <p class="pj-menu__label">{t('account.theme.label')}</p>
+    {
+      OPTIONS.map((o) => (
+        <button class="pj-menu__item" type="submit" name="theme" value={o.value} aria-pressed={theme === o.value ? 'true' : 'false'}>
+          <Icon name={o.icon} size={16} />
+          <span>{t(`account.theme.${o.value}`)}</span>
+          {theme === o.value && (
+            <span class="pj-menu__check">
+              <Icon name="check" size={16} />
+            </span>
+          )}
+        </button>
+      ))
+    }
+  </form>
+</details>
+
+<script>
+  // Close open menus on outside click or Escape (a <details> alone stays open until its summary is clicked again).
+  document.addEventListener('click', (e) => {
+    for (const m of document.querySelectorAll<HTMLDetailsElement>('details[data-menu][open]')) {
+      if (!m.contains(e.target as Node)) m.open = false;
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    for (const m of document.querySelectorAll<HTMLDetailsElement>('details[data-menu][open]')) {
+      m.open = false;
+      m.querySelector('summary')?.focus();
+    }
+  });
+</script>

@@ -1,0 +1,39 @@
+---
+/** Admin pages. Middleware already returns 404 for non-admins; every admin RPC re-checks. */
+import AppLayout from './AppLayout.astro';
+import Icon from '../components/Icon.astro';
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+const { t } = Astro.locals;
+const path = Astro.url.pathname.replace(/\/$/, '');
+const tabs = [
+  { href: '/admin', label: t('admin.nav.dashboard') },
+  { href: '/admin/organizations', label: t('admin.nav.organizations') },
+  { href: '/admin/users', label: t('admin.nav.users') },
+  { href: '/admin/invitations', label: t('admin.nav.invitations') },
+  { href: '/admin/moderation', label: t('admin.nav.moderation') },
+  { href: '/admin/audit', label: t('admin.nav.audit') },
+];
+---
+
+<AppLayout title={`${title} · ${t('admin.title')}`} crumbs={[{ label: t('admin.title'), href: '/admin' }, { label: title }]} wide>
+  <div class="pj-page-head">
+    <div>
+      <span class="pj-eyebrow">{t('admin.title')}</span>
+      <h1 class="pj-h1">{title}</h1>
+    </div>
+  </div>
+  <nav class="pj-tabs pj-admin-tabs" aria-label={t('admin.title')}>
+    {
+      tabs.map((tab) => (
+        <a class="pj-tab" href={tab.href} aria-current={path === tab.href || (tab.href !== '/admin' && path.startsWith(`${tab.href}/`)) ? 'page' : undefined}>
+          {tab.label}
+        </a>
+      ))
+    }
+  </nav>
+  <p class="pj-notice pj-notice--privacy" style="margin-bottom: var(--pj-space-5)"><Icon name="shield" /><span>{t('admin.privacyNote')}</span></p>
+  <slot />
+</AppLayout>

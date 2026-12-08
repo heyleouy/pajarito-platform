@@ -1,0 +1,95 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { formatDate } from '@pajarito/domain';
+import { db } from '../../lib/data';
+
+const { t, locale, supabase } = Astro.locals;
+const m = await db.admin.metrics(supabase);
+const tot = m.totals;
+const pct = (v: number | null | undefined) =>
+  v === null || v === undefined ? '—' : new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(Number(v));
+const num = (v: number | null | undefined, digits = 0) =>
+  v === null || v === undefined ? '—' : new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(Number(v));
+const hours = (v: number | null | undefined) => (v === null || v === undefined ? '—' : t('admin.metrics.hours', { value: num(v, 1) }));
+const cards = [
+  { label: t('admin.metrics.professionals'), value: num(tot.professionals) },
+  { label: t('admin.metrics.active30d'), value: num(tot.active_professionals_30d) },
+  { label: t('admin.metrics.published'), value: num(tot.published_demands) },
+  { label: t('admin.metrics.activeDemands'), value: num(tot.active_demands) },
+  { label: t('admin.metrics.proposals'), value: num(tot.proposals) },
+  { label: t('admin.metrics.matches'), value: num(tot.matches) },
+  { label: t('admin.metrics.perDemand'), value: num(tot.proposals_per_demand, 2) },
+  { label: t('admin.metrics.responseRate'), value: pct(tot.demand_response_rate) },
+  { label: t('admin.metrics.acceptanceRate'), value: pct(tot.proposal_acceptance_rate) },
+  { label: t('admin.metrics.timeToFirst'), value: hours(tot.median_hours_to_first_proposal) },
+  { label: t('admin.metrics.timeToMatch'), value: hours(tot.median_hours_to_match) },
+];
+const max = Math.max(1, ...m.monthly.map((r) => r.qualified_connections));
+---
+
+<AdminLayout title={t('admin.metrics.title')}>
+  <section class="pj-metric-grid" aria-label={t('admin.metrics.title')} style="margin-bottom: var(--pj-space-6)">
+    {
+      cards.map((c) => (
+        <div class="pj-card pj-stat">
+          <>
+            <b>{c.value}</b>
+            <span>{c.label}</span>
+          </>
+        </div>
+      ))
+    }
+  </section>
+  <section class="pj-card pj-stack" aria-labelledby="mqc-title">
+    <h2 id="mqc-title" class="pj-h3">{t('admin.metrics.mqc')}</h2>
+    <p class="pj-muted">{t('admin.metrics.mqcNote')}</p>
+    <div class="pj-bar-chart" aria-hidden="true">
+      {
+        m.monthly.map((r) => (
+          <div class="pj-bar-row">
+            <span class="pj-subtle">{formatDate(r.month, locale, { month: 'short', year: '2-digit', timeZone: 'UTC' })}</span>
+            <div class="pj-bar-track">
+              <div class="pj-bar-fill" style={`width: ${(r.qualified_connections / max) * 100}%`} />
+            </div>
+            <b class="pj-num">{r.qualified_connections}</b>
+          </div>
+        ))
+      }
+    </div>
+    <div class="pj-table-wrap">
+      <table class="pj-table pj-table--stack">
+        <caption class="pj-sr-only">{t('admin.metrics.mqc')}</caption>
+        <thead
+          ><tr
+            ><th scope="col">{t('admin.metrics.month')}</th><th scope="col">{t('admin.metrics.published')}</th><th scope="col"
+              >{t('admin.metrics.proposals')}</th
+            ><th scope="col">{t('admin.metrics.mqc')}</th><th scope="col">{t('admin.metrics.active30d')}</th></tr
+          ></thead
+        >
+        <tbody>
+          {
+            m.monthly.map((r) => (
+              <tr>
+                <th scope="row" data-label={t('admin.metrics.month')}>
+                  {formatDate(r.month, locale, { month: 'long', year: 'numeric', timeZone: 'UTC' })}
+                </th>
+                <td class="pj-num" data-label={t('admin.metrics.published')}>
+                  {r.published_demands}
+                </td>
+                <td class="pj-num" data-label={t('admin.metrics.proposals')}>
+                  {r.proposals}
+                </td>
+                <td class="pj-num" data-label={t('admin.metrics.mqc')}>
+                  <b>{r.qualified_connections}</b>
+                </td>
+                <td class="pj-num" data-label={t('admin.metrics.active30d')}>
+                  {r.active_professionals}
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</AdminLayout>

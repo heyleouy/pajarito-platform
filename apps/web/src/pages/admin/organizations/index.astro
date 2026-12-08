@@ -1,0 +1,89 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import Icon from '../../../components/Icon.astro';
+import State from '../../../components/State.astro';
+import OrganizationForm from '../../../components/OrganizationForm.astro';
+import { fieldErrors, toErrorCode } from '@pajarito/domain';
+import type { TKey } from '@pajarito/domain/i18n';
+import { db } from '../../../lib/data';
+import { formObject, readForm, setFlash } from '../../../lib/http';
+import { organizationSchema } from '../../../lib/forms';
+
+const { t, supabase } = Astro.locals;
+let values: Record<string, string> = {};
+let errors: Record<string, string> = {};
+let formError: string | null = null;
+
+if (Astro.request.method === 'POST') {
+  values = formObject(await readForm(Astro.request));
+  const parsed = organizationSchema.safeParse({ ...values, status: '' });
+  if (!parsed.success) errors = fieldErrors(parsed.error);
+  else {
+    try {
+      const id = await db.admin.saveOrganization(supabase, null, parsed.data);
+      setFlash(Astro.cookies, { type: 'success', key: 'admin.orgs.created' });
+      return Astro.redirect(`/admin/organizations/${id}`, 303);
+    } catch (e) {
+      formError = toErrorCode(e);
+    }
+  }
+  Astro.response.status = 422;
+}
+const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 120);
+const orgs = await db.admin.organizations(supabase, q || null);
+---
+
+<AdminLayout title={t('admin.orgs.title')}>
+  <p class="pj-muted" style="margin-bottom: var(--pj-space-4)">{t('admin.orgs.lead')}</p>
+  <div class="pj-two-col">
+    <section class="pj-stack" aria-labelledby="orgs-list">
+      <h2 id="orgs-list" class="pj-sr-only">{t('admin.orgs.title')}</h2>
+      <form method="get" class="pj-row" role="search">
+        <label class="pj-sr-only" for="q">{t('admin.orgs.search')}</label>
+        <div class="pj-search" style="flex: 1; min-width: 200px">
+          <Icon name="search" /><input class="pj-input" id="q" name="q" type="search" value={q} placeholder={t('admin.orgs.search')} />
+        </div>
+        <button class="pj-btn" type="submit">{t('common.search')}</button>
+      </form>
+      {
+        orgs.length === 0 ? (
+          <State icon="building" title={t('admin.orgs.empty')} />
+        ) : (
+          <ul class="pj-card pj-card--flush pj-list pj-list--divided">
+            {orgs.map((o) => (
+              <li>
+                <a class="pj-row-link" href={`/admin/organizations/${o.id}`}>
+                  <Icon name="building" />
+                  <div>
+                    <b class="pj-truncate">{o.name}</b>
+                    <span class="pj-subtle pj-truncate">
+                      {t.dyn(`taxonomy.organizationKind.${o.kind}`)}
+                      {o.city ? ` · ${o.city}` : ''} · {o.member_count} {t('admin.orgs.members').toLowerCase()}
+                      {o.pending_invitations > 0 ? ` · ${o.pending_invitations} ${t('admin.orgs.pending').toLowerCase()}` : ''}
+                    </span>
+                  </div>
+                  <span class:list={['pj-badge', o.status === 'active' ? 'pj-badge--active' : 'pj-badge--neutral']}>
+                    {t.dyn(`taxonomy.orgStatus.${o.status}`)}
+                  </span>
+                  <Icon name="chevron-right" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </section>
+    <section class="pj-card pj-stack" aria-labelledby="org-new-title" id="org-new">
+      <h2 id="org-new-title" class="pj-h3">{t('admin.orgs.new')}</h2>
+      {
+        formError && (
+          <div class="pj-notice pj-notice--danger" role="alert">
+            <Icon name="circle-alert" />
+            <span>{t(`errors.codes.${formError}` as TKey)}</span>
+          </div>
+        )
+      }
+      <OrganizationForm values={values} errors={errors} />
+    </section>
+  </div>
+</AdminLayout>

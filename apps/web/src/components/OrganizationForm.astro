@@ -1,0 +1,75 @@
+---
+/** Create (no `org`) or edit an organization. Status is only editable on an existing one. */
+import Icon from './Icon.astro';
+import FormError from './FormError.astro';
+import { ORGANIZATION_KINDS, ORGANIZATION_STATUSES, type OrganizationKind, type OrganizationStatus } from '@pajarito/domain';
+
+interface Props {
+  org?: { name: string; kind: OrganizationKind; city: string | null; status: OrganizationStatus } | undefined;
+  values: Record<string, string>;
+  errors: Record<string, string>;
+}
+const { org, values, errors } = Astro.props;
+const { t } = Astro.locals;
+const failed = Object.keys(errors).length > 0;
+const v = (k: 'name' | 'kind' | 'city' | 'status') => (failed ? (values[k] ?? '') : (org?.[k] ?? ''));
+const field = (name: string) => ({
+  id: `org-${name}`,
+  name,
+  'aria-invalid': errors[name] ? ('true' as const) : undefined,
+  'aria-describedby': errors[name] ? `org-${name}-error` : undefined,
+});
+---
+
+<form method="post" class="pj-stack" novalidate>
+  <input type="hidden" name="intent" value="save-organization" />
+  <div class="pj-form-grid">
+    <div class="pj-field">
+      <label class="pj-label" for="org-name">{t('admin.orgs.name')}</label>
+      <input class="pj-input" {...field('name')} required maxlength="120" value={v('name')} />
+      <FormError id="org-name-error" code={errors.name} />
+    </div>
+    <div class="pj-field">
+      <label class="pj-label" for="org-kind">{t('admin.orgs.kind')}</label>
+      <select class="pj-select" {...field('kind')}>
+        {
+          ORGANIZATION_KINDS.map((k) => (
+            <option value={k} selected={v('kind') === k}>
+              {t(`taxonomy.organizationKind.${k}`)}
+            </option>
+          ))
+        }
+      </select>
+    </div>
+    <div class="pj-field">
+      <label class="pj-label" for="org-city">{t('admin.orgs.city')}</label>
+      <input class="pj-input" {...field('city')} maxlength="80" value={v('city')} />
+      <FormError id="org-city-error" code={errors.city} />
+    </div>
+    {
+      org && (
+        <div class="pj-field">
+          <label class="pj-label" for="org-status">
+            {t('admin.orgs.status')}
+          </label>
+          <select class="pj-select" {...field('status')} aria-describedby="org-status-hint">
+            {ORGANIZATION_STATUSES.map((s) => (
+              <option value={s} selected={v('status') === s}>
+                {t(`taxonomy.orgStatus.${s}`)}
+              </option>
+            ))}
+          </select>
+          <p class="pj-hint" id="org-status-hint">
+            {t('admin.orgs.inactiveNote')}
+          </p>
+        </div>
+      )
+    }
+  </div>
+  <div>
+    <button class="pj-btn pj-btn--primary" type="submit">
+      <Icon name={org ? 'check' : 'plus'} />
+      {org ? t('admin.orgs.save') : t('admin.orgs.create')}
+    </button>
+  </div>
+</form>

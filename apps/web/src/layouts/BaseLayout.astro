@@ -1,0 +1,41 @@
+---
+/**
+ * Document shell. Theme is resolved on the server (profile or cookie) so there is no
+ * flash and no inline script; "system" defers to prefers-color-scheme in tokens.css.
+ */
+import '@fontsource-variable/inter';
+import '@fontsource-variable/manrope';
+import '@fontsource/noto-sans-sc/400.css';
+import '@fontsource/noto-sans-sc/700.css';
+import '@pajarito/design-system/pajarito.css';
+import '../styles/app.css';
+import favicon from '@pajarito/design-system/brand/app-icon-primary-background.svg?url';
+
+interface Props {
+  title?: string;
+  description?: string;
+  bodyClass?: string;
+}
+const { title, description, bodyClass } = Astro.props;
+const { t, locale, theme } = Astro.locals;
+const fullTitle = title ? `${title} · pajarito` : `pajarito — ${t('brand.slogan')}`;
+---
+
+<!doctype html>
+<html lang={locale} data-theme={theme === 'system' ? undefined : theme}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#111D2B" />
+    <meta name="description" content={description ?? t('brand.descriptor')} />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="same-origin" />
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+    <title>{fullTitle}</title>
+  </head>
+  <body class:list={['pj-body', bodyClass]}>
+    <a class="pj-skip-link" href="#main">{t('common.skipToContent')}</a>
+    <slot />
+  </body>
+</html>

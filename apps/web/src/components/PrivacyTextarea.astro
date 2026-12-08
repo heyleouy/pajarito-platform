@@ -1,0 +1,65 @@
+---
+/**
+ * Free-text field with live privacy screening (client hint only — the server and the
+ * database enforce the same rules) and a character counter.
+ */
+import Icon from './Icon.astro';
+import FormError from './FormError.astro';
+
+interface Props {
+  id: string;
+  name: string;
+  label: string;
+  value?: string;
+  placeholder?: string;
+  hint?: string;
+  maxlength: number;
+  minlength?: number;
+  required?: boolean;
+  error?: string | undefined;
+  rows?: number;
+}
+const { id, name, label, value = '', placeholder, hint, maxlength, minlength, required = false, error, rows = 5 } = Astro.props;
+const { t } = Astro.locals;
+const describedBy = [hint ? `${id}-hint` : null, `${id}-privacy`, error ? `${id}-error` : null].filter(Boolean).join(' ');
+---
+
+<div class="pj-field" data-privacy-field>
+  <label class="pj-label" for={id}>{label}{!required && <span class="pj-optional"> ({t('common.optional')})</span>}</label>
+  <textarea
+    class="pj-textarea"
+    id={id}
+    name={name}
+    rows={rows}
+    maxlength={maxlength}
+    minlength={minlength}
+    required={required}
+    placeholder={placeholder}
+    aria-invalid={error ? 'true' : undefined}
+    aria-describedby={describedBy}
+    data-privacy-input>{value}</textarea
+  >
+  <div class="pj-row pj-between" style="align-items: flex-start">
+    {
+      hint ? (
+        <p class="pj-hint" id={`${id}-hint`}>
+          {hint}
+        </p>
+      ) : (
+        <span />
+      )
+    }
+    <span class="pj-char-count" data-char-count aria-hidden="true">{value.length}/{maxlength}</span>
+  </div>
+  <div
+    id={`${id}-privacy`}
+    class="pj-live-warnings"
+    aria-live="polite"
+    data-privacy-warnings
+    data-msg-blocked={t('privacy.blocked')}
+    data-msg-name={t('privacy.possibleName')}
+  >
+  </div>
+  <FormError id={`${id}-error`} code={error} />
+  <template data-warning-icon><Icon name="alert" size={16} /></template>
+</div>

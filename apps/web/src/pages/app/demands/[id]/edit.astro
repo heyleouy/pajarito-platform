@@ -1,0 +1,107 @@
+---
+import AppLayout from '../../../../layouts/AppLayout.astro';
+import DemandForm from '../../../../components/DemandForm.astro';
+import Icon from '../../../../components/Icon.astro';
+import State from '../../../../components/State.astro';
+import { demandInput, demandRef, fieldErrors, toDemandRpcArgs, toErrorCode, type DemandInput } from '@pajarito/domain';
+import type { TKey } from '@pajarito/domain/i18n';
+import { DataError, db, type DemandDetail } from '../../../../lib/data';
+import { formObject, readForm, setFlash } from '../../../../lib/http';
+
+const { t, supabase } = Astro.locals;
+const id = Astro.params.id ?? '';
+if (!/^[0-9a-f-]{36}$/i.test(id)) return new Response(null, { status: 404 });
+
+let demand: DemandDetail | null = null;
+try {
+  demand = await db.getDemand(supabase, id);
+} catch (e) {
+  if (!(e instanceof DataError)) throw e;
+}
+const editable = demand?.is_mine && (demand.status === 'draft' || demand.status === 'active');
+
+let values: Record<string, string> = demand
+  ? Object.fromEntries(
+      Object.entries({
+        property_type: demand.property_type,
+        city: demand.city,
+        neighborhood: demand.neighborhood,
+        budget_min: demand.budget_min ?? '',
+        budget_max: demand.budget_max,
+        currency: demand.currency,
+        bedrooms_min: demand.bedrooms_min ?? '',
+        purpose: demand.purpose ?? '',
+        development_stage: demand.development_stage ?? '',
+        requirements: demand.requirements ?? '',
+      }).map(([k, v]) => [k, String(v)]),
+    )
+  : {};
+let errors: Record<string, string> = {};
+let review: DemandInput | null = null;
+let formError: string | null = null;
+
+if (editable && Astro.request.method === 'POST') {
+  const form = await readForm(Astro.request);
+  values = formObject(form);
+  const intent = values.intent;
+  const parsed = demandInput.safeParse(values);
+  if (!parsed.success) {
+    errors = fieldErrors(parsed.error);
+    Astro.response.status = 422;
+  } else if (intent === 'review') {
+    review = parsed.data;
+  } else if (intent === 'save' || intent === 'draft' || intent === 'publish') {
+    try {
+      await db.updateDemand(supabase, { p_id: id, ...toDemandRpcArgs(parsed.data) });
+      if (intent === 'publish') await db.publishDemand(supabase, id);
+      setFlash(Astro.cookies, { type: 'success', key: intent === 'publish' ? 'demand.new.published' : 'demand.edit.saved' });
+      return Astro.redirect(`/app/demands/${id}`, 303);
+    } catch (e) {
+      formError = toErrorCode(e);
+      Astro.response.status = 422;
+    }
+  }
+}
+if (!editable) Astro.response.status = 404;
+---
+
+<AppLayout
+  title={t('demand.edit.title')}
+  back={`/app/demands/${id}`}
+  crumbs={[
+    { label: t('nav.myDemands'), href: '/app/my-demands' },
+    { label: demand ? demandRef(demand.ref) : '—', href: `/app/demands/${id}` },
+    { label: t('demand.edit.title') },
+  ]}
+>
+  {
+    !editable || !demand ? (
+      <State variant="permission" title={t('errors.notFoundTitle')} body={t('errors.notFoundBody')} />
+    ) : (
+      <>
+        <div class="pj-page-head">
+          <div>
+            <h1 class="pj-h1">
+              {t('demand.edit.title')} · {demandRef(demand.ref)}
+            </h1>
+          </div>
+        </div>
+        <div style="max-width: 820px">
+          {demand.status === 'active' && (
+            <div class="pj-notice pj-notice--warning" style="margin-bottom: var(--pj-space-4)">
+              <Icon name="info" />
+              <span>{t('demand.edit.activeNote')}</span>
+            </div>
+          )}
+          {formError && (
+            <div class="pj-notice pj-notice--danger" role="alert" style="margin-bottom: var(--pj-space-4)">
+              <Icon name="circle-alert" />
+              <span>{t(`errors.codes.${formError}` as TKey)}</span>
+            </div>
+          )}
+          <DemandForm mode="edit" values={values} errors={errors} review={review} status={demand.status as 'draft' | 'active'} autosaveKey={`edit:${id}`} />
+        </div>
+      </>
+    )
+  }
+</AppLayout>

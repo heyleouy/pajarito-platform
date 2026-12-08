@@ -1,0 +1,38 @@
+---
+/**
+ * Confirmation dialog for destructive or consequential actions. Without JS the trigger is a
+ * link to ?confirm=<id>, which renders this dialog open; with JS it opens in place.
+ * Slot: the hidden inputs of the action form.
+ */
+import Icon from './Icon.astro';
+interface Props {
+  id: string;
+  title: string;
+  body: string;
+  confirmLabel: string;
+  action?: string;
+  intent: string;
+  danger?: boolean;
+}
+const { id, title, body, confirmLabel, action, intent, danger = false } = Astro.props;
+const { t } = Astro.locals;
+const open = Astro.url.searchParams.get('confirm') === id;
+const cancelHref = Astro.url.pathname;
+---
+
+<dialog class="pj-dialog" id={`dlg-${id}`} aria-labelledby={`dlg-${id}-title`} open={open} data-modal>
+  <form method="post" action={action}>
+    <div class="pj-dialog__head">
+      <h2 id={`dlg-${id}-title`}>{title}</h2>
+      <a class="pj-icon-btn" href={cancelHref} data-close-dialog aria-label={t('common.close')}><Icon name="x" /></a>
+    </div>
+    <div class="pj-dialog__body pj-stack">
+      <p class="pj-muted">{body}</p>
+      <slot />
+    </div>
+    <div class="pj-dialog__foot">
+      <a class="pj-btn pj-btn--ghost" href={cancelHref} data-close-dialog>{t('common.cancel')}</a>
+      <button class:list={['pj-btn', danger ? 'pj-btn--danger' : 'pj-btn--primary']} type="submit" name="intent" value={intent}>{confirmLabel}</button>
+    </div>
+  </form>
+</dialog>

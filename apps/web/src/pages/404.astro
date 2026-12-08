@@ -1,0 +1,16 @@
+---
+import PublicLayout from '../layouts/PublicLayout.astro';
+import Icon from '../components/Icon.astro';
+const { t, viewer } = Astro.locals;
+---
+
+<PublicLayout title={t('errors.notFoundTitle')}>
+  <div class="pj-auth-card">
+    <div class="pj-state">
+      <Icon name="compass" />
+      <h1 class="pj-h2">{t('errors.notFoundTitle')}</h1>
+      <p>{t('errors.notFoundBody')}</p>
+      <a class="pj-btn pj-btn--primary" href={viewer ? '/app' : '/'}>{t('errors.goHome')}</a>
+    </div>
+  </div>
+</PublicLayout>

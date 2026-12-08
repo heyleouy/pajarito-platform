@@ -1,0 +1,162 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import Icon from '../../components/Icon.astro';
+import StatusBadge from '../../components/StatusBadge.astro';
+import { demandRef, formatMoneyCompact, formatRelative, type ReportStatus } from '@pajarito/domain';
+import { db } from '../../lib/data';
+import { flashError, readForm, setFlash } from '../../lib/http';
+
+const { t, locale, supabase } = Astro.locals;
+if (Astro.request.method === 'POST') {
+  const form = await readForm(Astro.request);
+  const intent = String(form.get('intent') ?? '');
+  const note =
+    String(form.get('note') ?? '')
+      .trim()
+      .slice(0, 500) || null;
+  try {
+    if (intent === 'resolve' || intent === 'dismiss') {
+      await db.admin.resolveReport(
+        supabase,
+        String(form.get('id')),
+        (intent === 'resolve' ? 'resolved' : 'dismissed') as ReportStatus,
+        note,
+        form.get('hide') === 'on',
+      );
+    } else if (intent === 'hide' || intent === 'restore') {
+      await db.admin.setVisibility(supabase, String(form.get('id')), intent === 'hide', note);
+    }
+    setFlash(Astro.cookies, { type: 'success', key: 'admin.moderation.updated' });
+  } catch (e) {
+    flashError(Astro.cookies, e);
+  }
+  return Astro.redirect(`/admin/moderation${Astro.url.search}`, 303);
+}
+const filter = Astro.url.searchParams.get('demands') === 'hidden' ? true : null;
+const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 120);
+const [reports, demands] = await Promise.all([db.admin.reports(supabase, 'open'), db.admin.demands(supabase, q || null, filter)]);
+---
+
+<AdminLayout title={t('admin.moderation.title')}>
+  <section aria-labelledby="rep" style="margin-bottom: var(--pj-space-8)">
+    <h2 id="rep" class="pj-h3" style="margin-bottom: var(--pj-space-3)">{t('admin.moderation.reports')} <span class="pj-count">{reports.length}</span></h2>
+    {
+      reports.length === 0 ? (
+        <p class="pj-muted">{t('admin.moderation.emptyReports')}</p>
+      ) : (
+        <div class="pj-card-list">
+          {reports.map((r) => (
+            <article class="pj-card pj-stack">
+              <div class="pj-row pj-between">
+                <b>
+                  <a href={`/app/demands/${r.demand_id}`} class="pj-num">
+                    {demandRef(r.demand_ref)}
+                  </a>{' '}
+                  · {r.neighborhood}
+                </b>
+                <span class="pj-subtle">{formatRelative(r.created_at, locale)}</span>
+              </div>
+              <p>
+                <span class="pj-badge pj-badge--danger">{t.dyn(`taxonomy.reportReason.${r.reason}`)}</span>{' '}
+                {r.demand_hidden && <span class="pj-badge pj-badge--neutral">{t('admin.moderation.hidden')}</span>}
+              </p>
+              {r.details && <p class="pj-muted">{r.details}</p>}
+              {r.requirements && (
+                <blockquote class="pj-comment">
+                  <span class="pj-comment__label">{t('demand.requirements')}</span>
+                  <p class="pj-comment__body">{r.requirements}</p>
+                </blockquote>
+              )}
+              <form method="post" class="pj-stack" style="--pj-stack-gap: var(--pj-space-3)">
+                <input type="hidden" name="id" value={r.id} />
+                <div class="pj-field">
+                  <label class="pj-label" for={`note-${r.id}`}>
+                    {t('admin.moderation.note')} <span class="pj-optional">({t('common.optional')})</span>
+                  </label>
+                  <input class="pj-input" id={`note-${r.id}`} name="note" maxlength="500" />
+                </div>
+                <label class="pj-check">
+                  <input type="checkbox" name="hide" checked={!r.demand_hidden} /> {t('admin.moderation.hideDemand')}
+                </label>
+                <div class="pj-actions-bar">
+                  <button class="pj-btn pj-btn--primary pj-btn--sm" type="submit" name="intent" value="resolve">
+                    {t('admin.moderation.resolve')}
+                  </button>
+                  <button class="pj-btn pj-btn--sm" type="submit" name="intent" value="dismiss">
+                    {t('admin.moderation.dismiss')}
+                  </button>
+                </div>
+              </form>
+            </article>
+          ))}
+        </div>
+      )
+    }
+  </section>
+
+  <section aria-labelledby="dem">
+    <div class="pj-section-title">
+      <h2 id="dem" class="pj-h3">{t('admin.moderation.demands')}</h2>
+      <nav class="pj-tabs" aria-label={t('admin.moderation.demands')}>
+        <a class="pj-tab" href="/admin/moderation" aria-current={filter ? undefined : 'page'}>{t('admin.moderation.filterAll')}</a>
+        <a class="pj-tab" href="/admin/moderation?demands=hidden" aria-current={filter ? 'page' : undefined}>{t('admin.moderation.filterHidden')}</a>
+      </nav>
+    </div>
+    <div class="pj-table-wrap pj-card pj-card--flush">
+      <table class="pj-table pj-table--stack">
+        <caption class="pj-sr-only">{t('admin.moderation.demands')}</caption>
+        <thead
+          ><tr
+            ><th scope="col">{t('demand.ref')}</th><th scope="col">{t('demand.fields.neighborhood')}</th><th scope="col">{t('demand.fields.budget')}</th><th
+              scope="col">{t('demand.fields.status')}</th
+            ><th scope="col">{t('admin.moderation.reports')}</th><th scope="col"><span class="pj-sr-only">{t('common.edit')}</span></th></tr
+          ></thead
+        >
+        <tbody>
+          {
+            demands.map((d) => (
+              <tr>
+                <th scope="row" data-label={t('demand.ref')}>
+                  <a class="pj-num" href={`/app/demands/${d.id}`}>
+                    {demandRef(d.ref)}
+                  </a>
+                </th>
+                <td data-label={t('demand.fields.neighborhood')}>
+                  {t.dyn(`taxonomy.propertyType.${d.property_type}`)} · {d.neighborhood}
+                </td>
+                <td data-label={t('demand.fields.budget')} class="pj-num">
+                  {formatMoneyCompact(d.budget_max, d.currency, locale)}
+                </td>
+                <td data-label={t('demand.fields.status')}>
+                  <StatusBadge kind="demand" status={d.status} />{' '}
+                  {d.moderation_hidden && (
+                    <span class="pj-badge pj-badge--danger">
+                      <Icon name="eye-off" size={12} /> {t('admin.moderation.hidden')}
+                    </span>
+                  )}
+                </td>
+                <td data-label={t('admin.moderation.reports')}>{t('admin.moderation.openReports', { count: Number(d.open_reports) })}</td>
+                <td>
+                  <form method="post">
+                    <input type="hidden" name="id" value={d.id} />
+                    {d.moderation_hidden ? (
+                      <button class="pj-btn pj-btn--sm" type="submit" name="intent" value="restore">
+                        <Icon name="eye" size={16} />
+                        {t('admin.moderation.restore')}
+                      </button>
+                    ) : (
+                      <button class="pj-btn pj-btn--sm pj-btn--ghost" type="submit" name="intent" value="hide">
+                        <Icon name="eye-off" size={16} />
+                        {t('admin.moderation.hide')}
+                      </button>
+                    )}
+                  </form>
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</AdminLayout>

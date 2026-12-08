@@ -1,0 +1,67 @@
+{
+  "voice": "Paulina",
+  "rate": 178,
+  "scenes": [
+    {
+      "id": "intro",
+      "text": "Esto es pajarito: la red privada donde agentes, inmobiliarias y desarrolladoras de Uruguay cruzan los pedidos de sus clientes con las propiedades que tienen disponibles.",
+      "lead": 2.5
+    },
+    {
+      "id": "login",
+      "text": "Se entra con contraseña, o con un código que llega por email. No hay registro abierto: cada cuenta llega por invitación."
+    },
+    {
+      "id": "home",
+      "text": "Martín Techera es agente en Inmobiliaria Puerto Escondido. En su inicio ve sus pedidos, las propuestas que esperan respuesta y la actividad reciente."
+    },
+    {
+      "id": "publish",
+      "text": "Tiene un cliente que busca un apartamento de dos dormitorios en Parque Miramar, para vivir, con un presupuesto de hasta trescientos mil dólares. Cargarlo lleva menos de un minuto."
+    },
+    {
+      "id": "privacy",
+      "text": "Si intenta dejar un teléfono en el texto, pajarito lo advierte al instante y no permite publicarlo. El cliente siempre queda confidencial."
+    },
+    {
+      "id": "review",
+      "text": "Revisa el resumen y publica. El pedido recibe una referencia y queda visible para toda la red."
+    },
+    {
+      "id": "discover",
+      "text": "Del otro lado, Agustina Pereira, de Torres del Sur Desarrollos, explora los pedidos abiertos y filtra por zona, tipo de propiedad, dormitorios y presupuesto."
+    },
+    {
+      "id": "drawer",
+      "text": "Al elegir un pedido, el detalle se abre al costado, sin perder la búsqueda. Nunca se ve quién es el cliente, ni quién publicó el pedido."
+    },
+    {
+      "id": "propose",
+      "text": "Tiene un proyecto que encaja, así que envía una propuesta privada. Solo quien publicó el pedido puede leerla."
+    },
+    {
+      "id": "respond",
+      "text": "Martín recibe la propuesta. Ve la categoría de quien la envía, pero no su nombre. Le interesa, y lo confirma."
+    },
+    {
+      "id": "notify",
+      "text": "Agustina recibe la notificación al momento, y acepta la conexión."
+    },
+    {
+      "id": "connect",
+      "text": "Cuando las dos partes aceptan, se crea la conexión, y recién ahí se revelan los datos de contacto. Solo para ellos dos."
+    },
+    {
+      "id": "admin",
+      "text": "La administración sigue la actividad de la red con métricas, y gestiona organizaciones, usuarios, invitaciones y moderación."
+    },
+    {
+      "id": "audit",
+      "text": "Cada acción importante queda registrada en la auditoría, sin datos de contacto ni textos privados."
+    },
+    {
+      "id": "outro",
+      "text": "pajarito. Pedidos confidenciales, propuestas privadas y conexiones seguras. Me lo contó un pajarito."
+    }
+  ]
+}

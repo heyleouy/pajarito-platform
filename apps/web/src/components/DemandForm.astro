@@ -1,0 +1,314 @@
+---
+/**
+ * Create/edit demand form. Two server-rendered steps: edit → review → publish/save.
+ * Values round-trip as plain form fields, so it works without JavaScript; with JS the
+ * draft is also autosaved to localStorage (this device only, never sent anywhere).
+ */
+import Icon from './Icon.astro';
+import FormError from './FormError.astro';
+import PrivacyTextarea from './PrivacyTextarea.astro';
+import DemandSummary from './DemandSummary.astro';
+import { CURRENCIES, DEMAND_PURPOSES, DEVELOPMENT_STAGES, PILOT_CITY, PROPERTY_TYPES, SUGGESTED_NEIGHBORHOODS, type DemandInput } from '@pajarito/domain';
+import type { DemandCard } from '../lib/data';
+
+interface Props {
+  mode: 'create' | 'edit';
+  values: Record<string, string>;
+  errors: Record<string, string>;
+  review: DemandInput | null;
+  idempotencyKey?: string;
+  status?: 'draft' | 'active';
+  autosaveKey?: string;
+}
+const { mode, values: v, errors, review, idempotencyKey, status = 'draft', autosaveKey } = Astro.props;
+const { t, viewer } = Astro.locals;
+const val = (k: string, d = '') => v[k] ?? d;
+const err = (k: string) => errors[k];
+const inv = (k: string) => (errors[k] ? 'true' : undefined);
+const desc = (k: string, extra?: string) => [extra, errors[k] ? `${k}-error` : null].filter(Boolean).join(' ') || undefined;
+const fields = [
+  'property_type',
+  'city',
+  'neighborhood',
+  'budget_min',
+  'budget_max',
+  'currency',
+  'bedrooms_min',
+  'purpose',
+  'development_stage',
+  'requirements',
+];
+
+const preview: DemandCard | null = review
+  ? {
+      id: '00000000-0000-0000-0000-000000000000',
+      ref: 0,
+      ...review,
+      status: mode === 'edit' ? status : 'active',
+      published_at: new Date().toISOString(),
+      closed_at: null,
+      publisher_category: viewer!.category,
+      is_mine: false,
+      proposal_count: 0,
+    }
+  : null;
+---
+
+{
+  review && preview ? (
+    <form method="post" class="pj-review" novalidate>
+      {fields.map((k) => (
+        <input type="hidden" name={k} value={val(k)} />
+      ))}
+      {idempotencyKey && <input type="hidden" name="idempotency_key" value={idempotencyKey} />}
+      <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-1)">
+        <h2 class="pj-h2">{t('demand.new.reviewTitle')}</h2>
+        <p class="pj-muted">{t('demand.new.reviewLead')}</p>
+      </div>
+      <div class="pj-card" style="padding: var(--pj-space-6)">
+        <DemandSummary demand={{ ...preview, ref: 0 }} headingLevel={2} />
+      </div>
+      <div class="pj-notice pj-notice--privacy">
+        <>
+          <Icon name="shield" />
+          <span>
+            {t('privacy.clientBody')} {t('privacy.disclaimer')}
+          </span>
+        </>
+      </div>
+      <div class="pj-form-actions pj-sticky-actions">
+        <button class="pj-btn pj-btn--ghost" type="submit" name="intent" value="edit">
+          <Icon name="pencil" />
+          {t('demand.new.editAgain')}
+        </button>
+        {mode === 'create' || status === 'draft' ? (
+          <>
+            <button class="pj-btn" type="submit" name="intent" value="draft">
+              {t('demand.new.saveDraft')}
+            </button>
+            <button class="pj-btn pj-btn--primary" type="submit" name="intent" value="publish" data-clear-autosave>
+              <Icon name="send" />
+              {t('demand.new.publish')}
+            </button>
+          </>
+        ) : (
+          <button class="pj-btn pj-btn--primary" type="submit" name="intent" value="save" data-clear-autosave>
+            {t('common.saveChanges')}
+          </button>
+        )}
+      </div>
+    </form>
+  ) : (
+    <form method="post" class="pj-form-edit" novalidate data-autosave={autosaveKey}>
+      {idempotencyKey && <input type="hidden" name="idempotency_key" value={idempotencyKey} />}
+      <div class="pj-notice" hidden data-autosave-restored>
+        <>
+          <Icon name="history" />
+          <span>{t('demand.new.restored')}</span>
+        </>
+        <button class="pj-btn pj-btn--sm pj-btn--ghost" type="button" data-autosave-discard>
+          {t('demand.new.discardRestored')}
+        </button>
+      </div>
+
+      <section class="pj-card pj-form-section" aria-labelledby="s-property">
+        <h2 id="s-property">{t('demand.fields.propertyType')}</h2>
+        <fieldset class="pj-fieldset" aria-describedby={desc('property_type')}>
+          <legend class="pj-sr-only">{t('demand.fields.propertyType')}</legend>
+          <div class="pj-segmented">
+            {PROPERTY_TYPES.map((p) => (
+              <label class="pj-choice">
+                <input type="radio" name="property_type" value={p} checked={val('property_type') === p} required />
+                <span>{t(`taxonomy.propertyType.${p}`)}</span>
+              </label>
+            ))}
+          </div>
+          <FormError id="property_type-error" code={err('property_type')} />
+        </fieldset>
+        <p class="pj-hint">
+          <Icon name="info" size={14} /> {t.dyn('taxonomy.operation.purchase')} · {t('demand.hints.rentalPending')}
+        </p>
+      </section>
+
+      <section class="pj-card pj-form-section" aria-labelledby="s-location">
+        <h2 id="s-location">{t('demand.fields.neighborhood')}</h2>
+        <div class="pj-form-grid">
+          <div class="pj-field">
+            <label class="pj-label" for="neighborhood">
+              {t('demand.fields.neighborhood')}
+            </label>
+            <input
+              class="pj-input"
+              id="neighborhood"
+              name="neighborhood"
+              list="hoods"
+              required
+              maxlength="80"
+              value={val('neighborhood')}
+              placeholder={t('demand.placeholders.neighborhood')}
+              aria-invalid={inv('neighborhood')}
+              aria-describedby={desc('neighborhood')}
+              autocomplete="off"
+            />
+            <datalist id="hoods">
+              {SUGGESTED_NEIGHBORHOODS.map((h) => (
+                <option value={h} />
+              ))}
+            </datalist>
+            <FormError id="neighborhood-error" code={err('neighborhood')} />
+          </div>
+          <div class="pj-field">
+            <label class="pj-label" for="city">
+              {t('demand.fields.city')}
+            </label>
+            <input
+              class="pj-input"
+              id="city"
+              name="city"
+              required
+              maxlength="80"
+              value={val('city', PILOT_CITY)}
+              aria-invalid={inv('city')}
+              aria-describedby={desc('city')}
+              autocomplete="address-level2"
+            />
+            <FormError id="city-error" code={err('city')} />
+          </div>
+        </div>
+      </section>
+
+      <section class="pj-card pj-form-section" aria-labelledby="s-budget">
+        <h2 id="s-budget">{t('demand.fields.budget')}</h2>
+        <div class="pj-form-grid">
+          <div class="pj-field">
+            <label class="pj-label" for="budget_max">
+              {t('demand.fields.budgetMax')}
+            </label>
+            <div class="pj-input-group pj-input-group--currency">
+              <select class="pj-select" name="currency" aria-label={t('demand.fields.currency')}>
+                {CURRENCIES.map((c) => (
+                  <option value={c} selected={val('currency', 'USD') === c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <input
+                class="pj-input pj-num"
+                id="budget_max"
+                name="budget_max"
+                inputmode="numeric"
+                required
+                value={val('budget_max')}
+                placeholder={t('demand.placeholders.budget')}
+                aria-invalid={inv('budget_max')}
+                aria-describedby={desc('budget_max')}
+                autocomplete="off"
+              />
+            </div>
+            <FormError id="budget_max-error" code={err('budget_max')} />
+          </div>
+          <div class="pj-field">
+            <label class="pj-label" for="budget_min">
+              {t('demand.fields.budgetMin')} <span class="pj-optional">({t('common.optional')})</span>
+            </label>
+            <input
+              class="pj-input pj-num"
+              id="budget_min"
+              name="budget_min"
+              inputmode="numeric"
+              value={val('budget_min')}
+              aria-invalid={inv('budget_min')}
+              aria-describedby={desc('budget_min', 'bmin-hint')}
+              autocomplete="off"
+            />
+            <p class="pj-hint" id="bmin-hint">
+              {t('demand.hints.budgetMin')}
+            </p>
+            <FormError id="budget_min-error" code={err('budget_min')} />
+          </div>
+        </div>
+      </section>
+
+      <section class="pj-card pj-form-section" aria-labelledby="s-features">
+        <h2 id="s-features">{t('demand.facts')}</h2>
+        <fieldset class="pj-fieldset">
+          <legend class="pj-label">{t('demand.fields.bedrooms')}</legend>
+          <div class="pj-segmented">
+            <label class="pj-choice">
+              <>
+                <input type="radio" name="bedrooms_min" value="" checked={!val('bedrooms_min')} />
+                <span>{t('demand.anyBedrooms')}</span>
+              </>
+            </label>
+            {[0, 1, 2, 3, 4].map((b) => (
+              <label class="pj-choice">
+                <input type="radio" name="bedrooms_min" value={b} checked={val('bedrooms_min') === String(b)} />
+                <span>{b === 0 ? t('demand.studio') : b === 4 ? '4+' : b}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset class="pj-fieldset">
+          <legend class="pj-label">
+            {t('demand.fields.purpose')} <span class="pj-optional">({t('common.optional')})</span>
+          </legend>
+          <div class="pj-segmented">
+            {DEMAND_PURPOSES.map((p) => (
+              <label class="pj-choice">
+                <input type="radio" name="purpose" value={p} checked={val('purpose') === p} />
+                <span>{t(`taxonomy.purpose.${p}`)}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset class="pj-fieldset">
+          <legend class="pj-label">
+            {t('demand.fields.stage')} <span class="pj-optional">({t('common.optional')})</span>
+          </legend>
+          <div class="pj-segmented">
+            {DEVELOPMENT_STAGES.map((p) => (
+              <label class="pj-choice">
+                <input type="radio" name="development_stage" value={p} checked={val('development_stage') === p} />
+                <span>{t(`taxonomy.stage.${p}`)}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </section>
+
+      <section class="pj-card pj-form-section" aria-labelledby="s-req">
+        <h2 id="s-req">{t('demand.fields.requirements')}</h2>
+        <div class="pj-notice pj-notice--privacy">
+          <>
+            <Icon name="shield" />
+            <span>
+              <b>{t('privacy.clientTitle')}.</b> {t('privacy.clientBody')}
+            </span>
+          </>
+        </div>
+        <PrivacyTextarea
+          id="requirements"
+          name="requirements"
+          label={t('demand.fields.requirements')}
+          value={val('requirements')}
+          placeholder={t('demand.placeholders.requirements')}
+          hint={t('demand.hints.requirements')}
+          maxlength={1000}
+          error={err('requirements')}
+        />
+      </section>
+
+      <div class="pj-form-actions pj-sticky-actions">
+        <a class="pj-btn pj-btn--ghost" href={mode === 'create' ? '/app/my-demands' : Astro.url.pathname.replace(/\/edit$/, '')}>
+          {t('common.cancel')}
+        </a>
+        <button class="pj-btn pj-btn--primary" type="submit" name="intent" value="review">
+          {t('demand.new.review')}
+          <Icon name="arrow-right" />
+        </button>
+      </div>
+    </form>
+  )
+}
+<script src="../scripts/privacy-fields.ts"></script>
+<script src="../scripts/autosave.ts"></script>

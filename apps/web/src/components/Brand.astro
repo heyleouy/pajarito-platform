@@ -1,0 +1,23 @@
+---
+/**
+ * Brand lockup: supplied isotype SVG (unchanged) + lowercase wordmark set live in Manrope.
+ * The outlined logo SVG uses an Inter fallback (see pajarito-brand-kit/docs/ASSET-STATUS.md),
+ * so product surfaces render the wordmark as text instead.
+ */
+import isoDark from '@pajarito/design-system/brand/isotype-primary-transparent.svg?url';
+import isoLight from '@pajarito/design-system/brand/isotype-light-transparent.svg?url';
+
+interface Props {
+  size?: 'sm' | 'md' | 'lg';
+  href?: string | null;
+  class?: string;
+}
+const { size = 'md', href = '/', class: cls } = Astro.props;
+const Tag = href ? 'a' : 'span';
+---
+
+<Tag href={href ?? undefined} class:list={['pj-brand', `pj-brand--${size}`, cls]} aria-label={href ? 'pajarito' : undefined}>
+  <img class="pj-brand__iso pj-brand__iso--dark" src={isoDark} alt="" width="246" height="184" />
+  <img class="pj-brand__iso pj-brand__iso--light" src={isoLight} alt="" width="246" height="184" />
+  <span class="pj-wordmark">pajarito</span>
+</Tag>

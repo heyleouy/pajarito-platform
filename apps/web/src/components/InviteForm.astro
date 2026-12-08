@@ -1,0 +1,129 @@
+---
+/**
+ * Invite a person into an organization. With `organizations`, the inviter picks the organization
+ * (super admin); without it, the invitation goes to the inviter's own organization (org admin).
+ */
+import Icon from './Icon.astro';
+import FormError from './FormError.astro';
+import { DEFAULT_CATEGORY_BY_KIND, ORG_ROLES, PROFESSIONAL_CATEGORIES, type OrganizationKind } from '@pajarito/domain';
+import type { TKey } from '@pajarito/domain/i18n';
+import type { InvitationOutcome } from '../lib/invitations';
+
+interface Props {
+  outcome: InvitationOutcome | null;
+  values: Record<string, string>;
+  /** Organization kind, to suggest the visible category. */
+  kind?: OrganizationKind | undefined;
+  organizations?: { id: string; name: string }[] | undefined;
+  organizationId?: string | undefined;
+}
+const { outcome, values, kind, organizations, organizationId } = Astro.props;
+const { t } = Astro.locals;
+const errors = outcome?.errors ?? {};
+const v = (k: string, d = '') => (outcome?.errors || outcome?.formError ? (values[k] ?? d) : d);
+const category = v('category', kind ? DEFAULT_CATEGORY_BY_KIND[kind] : 'real_estate_agent');
+const field = (name: string) => ({
+  id: `inv-${name}`,
+  name,
+  'aria-invalid': errors[name] ? ('true' as const) : undefined,
+  'aria-describedby': errors[name] ? `inv-${name}-error` : undefined,
+});
+---
+
+<section class="pj-card pj-stack" aria-labelledby="inv-title">
+  <div>
+    <h2 id="inv-title" class="pj-h3">{t('inviteForm.title')}</h2>
+    <p class="pj-muted">{t('inviteForm.lead')}</p>
+  </div>
+  {
+    outcome?.fallbackLink && (
+      <div class="pj-notice pj-notice--warning pj-stack" role="status" style="--pj-stack-gap: var(--pj-space-2)">
+        <span>
+          {t('inviteForm.sendFailed')} <b>{outcome.fallbackLink.email}</b>
+        </span>
+        <div class="pj-token-box">
+          <label class="pj-sr-only" for="invite-link">
+            {t('admin.invitations.copy')}
+          </label>
+          <input class="pj-input" id="invite-link" value={outcome.fallbackLink.link} readonly />
+          <button class="pj-btn pj-btn--sm" type="button" data-copy="invite-link" data-copied-text={t('admin.invitations.copied')}>
+            <Icon name="copy" size={16} />
+            <span data-copy-label>{t('admin.invitations.copy')}</span>
+          </button>
+        </div>
+      </div>
+    )
+  }
+  {
+    outcome?.formError && (
+      <div class="pj-notice pj-notice--danger" role="alert">
+        <Icon name="circle-alert" />
+        <span>{t(`errors.codes.${outcome.formError}` as TKey)}</span>
+      </div>
+    )
+  }
+  <form method="post" class="pj-stack" novalidate>
+    <input type="hidden" name="intent" value="invite" />
+    {organizationId && <input type="hidden" name="organization_id" value={organizationId} />}
+    <div class="pj-form-grid">
+      <div class="pj-field">
+        <label class="pj-label" for="inv-display_name">{t('inviteForm.name')}</label>
+        <input class="pj-input" {...field('display_name')} required maxlength="80" autocomplete="off" value={v('display_name')} />
+        <FormError id="inv-display_name-error" code={errors.display_name} />
+      </div>
+      <div class="pj-field">
+        <label class="pj-label" for="inv-email">{t('inviteForm.email')}</label>
+        <input class="pj-input" {...field('email')} type="email" required autocomplete="off" value={v('email')} />
+        <FormError id="inv-email-error" code={errors.email} />
+      </div>
+      {
+        organizations && (
+          <div class="pj-field">
+            <label class="pj-label" for="inv-organization_id">
+              {t('inviteForm.organization')}
+            </label>
+            <select class="pj-select" {...field('organization_id')} required>
+              {organizations.map((o) => (
+                <option value={o.id} selected={v('organization_id') === o.id}>
+                  {o.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )
+      }
+      <div class="pj-field">
+        <label class="pj-label" for="inv-role">{t('inviteForm.role')}</label>
+        <select class="pj-select" {...field('role')}>
+          {
+            ORG_ROLES.map((r) => (
+              <option value={r} selected={v('role', 'agent') === r}>
+                {t(`taxonomy.orgRole.${r}`)}
+              </option>
+            ))
+          }
+        </select>
+      </div>
+      <div class="pj-field">
+        <label class="pj-label" for="inv-category">{t('inviteForm.category')}</label>
+        <select class="pj-select" {...field('category')} aria-describedby="inv-category-hint">
+          {
+            PROFESSIONAL_CATEGORIES.map((c) => (
+              <option value={c} selected={category === c}>
+                {t(`taxonomy.category.${c}`)}
+              </option>
+            ))
+          }
+        </select>
+        <p class="pj-hint" id="inv-category-hint">{t('admin.members.categoryHint')}</p>
+      </div>
+      <div class="pj-field">
+        <label class="pj-label" for="inv-note">{t('inviteForm.note')}</label>
+        <input class="pj-input" id="inv-note" name="note" maxlength="280" value={v('note')} />
+      </div>
+    </div>
+    <div>
+      <button class="pj-btn pj-btn--primary" type="submit"><Icon name="send" />{t('inviteForm.submit')}</button>
+    </div>
+  </form>
+</section>

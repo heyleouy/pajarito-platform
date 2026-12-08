@@ -1,0 +1,17 @@
+---
+import PublicLayout from '../layouts/PublicLayout.astro';
+import Icon from '../components/Icon.astro';
+// Error details are never rendered; they are logged server-side by the adapter.
+const { t } = Astro.locals;
+---
+
+<PublicLayout title={t('errors.title')}>
+  <div class="pj-auth-card">
+    <div class="pj-state pj-state--error">
+      <Icon name="alert" />
+      <h1 class="pj-h2">{t('errors.title')}</h1>
+      <p>{t('errors.serverBody')}</p>
+      <a class="pj-btn pj-btn--primary" href="/">{t('errors.goHome')}</a>
+    </div>
+  </div>
+</PublicLayout>

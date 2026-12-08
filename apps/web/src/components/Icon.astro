@@ -1,0 +1,140 @@
+---
+/** Single registry of the Lucide outline icons used by the app (keeps bundles small and naming consistent). */
+import House from '@lucide/astro/icons/house';
+import Compass from '@lucide/astro/icons/compass';
+import FileText from '@lucide/astro/icons/file-text';
+import Send from '@lucide/astro/icons/send';
+import Handshake from '@lucide/astro/icons/handshake';
+import Bell from '@lucide/astro/icons/bell';
+import UserRound from '@lucide/astro/icons/user-round';
+import Settings from '@lucide/astro/icons/settings';
+import Plus from '@lucide/astro/icons/plus';
+import Search from '@lucide/astro/icons/search';
+import SlidersHorizontal from '@lucide/astro/icons/sliders-horizontal';
+import MapPin from '@lucide/astro/icons/map-pin';
+import BedDouble from '@lucide/astro/icons/bed-double';
+import Target from '@lucide/astro/icons/target';
+import Building2 from '@lucide/astro/icons/building-2';
+import Layers from '@lucide/astro/icons/layers';
+import CalendarDays from '@lucide/astro/icons/calendar-days';
+import ShieldCheck from '@lucide/astro/icons/shield-check';
+import Lock from '@lucide/astro/icons/lock';
+import LockOpen from '@lucide/astro/icons/lock-open';
+import EyeOff from '@lucide/astro/icons/eye-off';
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import ChevronRight from '@lucide/astro/icons/chevron-right';
+import Check from '@lucide/astro/icons/check';
+import CircleCheck from '@lucide/astro/icons/circle-check';
+import X from '@lucide/astro/icons/x';
+import TriangleAlert from '@lucide/astro/icons/triangle-alert';
+import CircleAlert from '@lucide/astro/icons/circle-alert';
+import Info from '@lucide/astro/icons/info';
+import Inbox from '@lucide/astro/icons/inbox';
+import Archive from '@lucide/astro/icons/archive';
+import Pencil from '@lucide/astro/icons/pencil';
+import Flag from '@lucide/astro/icons/flag';
+import Mail from '@lucide/astro/icons/mail';
+import Phone from '@lucide/astro/icons/phone';
+import MessageCircle from '@lucide/astro/icons/message-circle';
+import LogOut from '@lucide/astro/icons/log-out';
+import Sun from '@lucide/astro/icons/sun';
+import Moon from '@lucide/astro/icons/moon';
+import Monitor from '@lucide/astro/icons/monitor';
+import Languages from '@lucide/astro/icons/languages';
+import ShieldUser from '@lucide/astro/icons/shield-user';
+import Users from '@lucide/astro/icons/users';
+import Ticket from '@lucide/astro/icons/ticket';
+import ScrollText from '@lucide/astro/icons/scroll-text';
+import ChartColumn from '@lucide/astro/icons/chart-column';
+import Clock from '@lucide/astro/icons/clock';
+import History from '@lucide/astro/icons/history';
+import Copy from '@lucide/astro/icons/copy';
+import CircleHelp from '@lucide/astro/icons/circle-question-mark';
+import KeyRound from '@lucide/astro/icons/key-round';
+import WifiOff from '@lucide/astro/icons/wifi-off';
+import Undo2 from '@lucide/astro/icons/undo-2';
+import Ban from '@lucide/astro/icons/ban';
+import Hourglass from '@lucide/astro/icons/hourglass';
+import Eye from '@lucide/astro/icons/eye';
+
+const registry = {
+  house: House,
+  compass: Compass,
+  'file-text': FileText,
+  send: Send,
+  handshake: Handshake,
+  bell: Bell,
+  user: UserRound,
+  settings: Settings,
+  plus: Plus,
+  search: Search,
+  sliders: SlidersHorizontal,
+  'map-pin': MapPin,
+  bed: BedDouble,
+  target: Target,
+  building: Building2,
+  layers: Layers,
+  calendar: CalendarDays,
+  shield: ShieldCheck,
+  lock: Lock,
+  'lock-open': LockOpen,
+  'eye-off': EyeOff,
+  'arrow-left': ArrowLeft,
+  'arrow-right': ArrowRight,
+  'chevron-right': ChevronRight,
+  check: Check,
+  'circle-check': CircleCheck,
+  x: X,
+  alert: TriangleAlert,
+  'circle-alert': CircleAlert,
+  info: Info,
+  inbox: Inbox,
+  archive: Archive,
+  pencil: Pencil,
+  flag: Flag,
+  mail: Mail,
+  phone: Phone,
+  message: MessageCircle,
+  logout: LogOut,
+  sun: Sun,
+  moon: Moon,
+  monitor: Monitor,
+  languages: Languages,
+  'shield-user': ShieldUser,
+  users: Users,
+  ticket: Ticket,
+  scroll: ScrollText,
+  chart: ChartColumn,
+  clock: Clock,
+  history: History,
+  copy: Copy,
+  help: CircleHelp,
+  key: KeyRound,
+  offline: WifiOff,
+  undo: Undo2,
+  ban: Ban,
+  hourglass: Hourglass,
+  eye: Eye,
+} as const;
+export type IconName = keyof typeof registry;
+
+interface Props {
+  name: IconName;
+  size?: number;
+  class?: string;
+  label?: string;
+}
+const { name, size = 20, class: cls, label } = Astro.props;
+const Cmp = registry[name];
+---
+
+<Cmp
+  size={size}
+  class={cls}
+  stroke-width={1.75}
+  aria-hidden={label ? undefined : 'true'}
+  aria-label={label}
+  role={label ? 'img' : undefined}
+  focusable="false"
+/>

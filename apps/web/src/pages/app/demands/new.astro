@@ -1,0 +1,76 @@
+---
+import AppLayout from '../../../layouts/AppLayout.astro';
+import DemandForm from '../../../components/DemandForm.astro';
+import Icon from '../../../components/Icon.astro';
+import { demandInput, fieldErrors, toDemandRpcArgs, toErrorCode, type DemandInput } from '@pajarito/domain';
+import type { TKey } from '@pajarito/domain/i18n';
+import { db } from '../../../lib/data';
+import { formObject, readForm, setFlash } from '../../../lib/http';
+
+const { t, supabase } = Astro.locals;
+let values: Record<string, string> = {};
+let errors: Record<string, string> = {};
+let review: DemandInput | null = null;
+let formError: string | null = null;
+let key: string = crypto.randomUUID();
+
+if (Astro.request.method === 'POST') {
+  const form = await readForm(Astro.request);
+  values = formObject(form);
+  const intent = values.intent;
+  if (values.idempotency_key && /^[0-9a-f-]{36}$/i.test(values.idempotency_key)) key = values.idempotency_key;
+  const parsed = demandInput.safeParse(values);
+  if (!parsed.success) {
+    errors = fieldErrors(parsed.error);
+    Astro.response.status = 422;
+  } else if (intent === 'review') {
+    review = parsed.data;
+  } else if (intent === 'publish' || intent === 'draft') {
+    try {
+      const id = await db.createDemand(supabase, { ...toDemandRpcArgs(parsed.data), p_publish: intent === 'publish', p_idempotency_key: key });
+      setFlash(Astro.cookies, { type: 'success', key: intent === 'publish' ? 'demand.new.published' : 'demand.new.drafted' });
+      return Astro.redirect(`/app/demands/${id}`, 303);
+    } catch (e) {
+      formError = toErrorCode(e);
+      if (formError === 'contact_info_detected') errors = { requirements: formError };
+      Astro.response.status = 422;
+    }
+  }
+}
+---
+
+<AppLayout
+  title={t('nav.publish')}
+  back="/app/my-demands"
+  crumbs={[{ label: t('nav.myDemands'), href: '/app/my-demands' }, { label: t('myDemands.newDemand') }]}
+>
+  <div class="pj-page-head">
+    <div>
+      <h1 class="pj-h1">{t('demand.new.title')}</h1>
+      <p>{t('demand.new.lead')}</p>
+    </div>
+  </div>
+  <div style="max-width: 820px">
+    {
+      formError && (
+        <div class="pj-notice pj-notice--danger" role="alert" style="margin-bottom: var(--pj-space-4)">
+          <>
+            <Icon name="circle-alert" />
+            <span>{t(`errors.codes.${formError}` as TKey)}</span>
+          </>
+        </div>
+      )
+    }
+    {
+      Object.keys(errors).length > 0 && !formError && (
+        <div class="pj-notice pj-notice--danger" role="alert" style="margin-bottom: var(--pj-space-4)">
+          <>
+            <Icon name="circle-alert" />
+            <span>{t('errors.codes.validation')}</span>
+          </>
+        </div>
+      )
+    }
+    <DemandForm mode="create" values={values} errors={errors} review={review} idempotencyKey={key} autosaveKey="new" />
+  </div>
+</AppLayout>

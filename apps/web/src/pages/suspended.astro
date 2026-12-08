@@ -1,0 +1,19 @@
+---
+import PublicLayout from '../layouts/PublicLayout.astro';
+import Icon from '../components/Icon.astro';
+const { t, user, viewer } = Astro.locals;
+if (!user) return Astro.redirect('/login', 303);
+if (viewer?.status === 'active') return Astro.redirect('/app', 303);
+Astro.response.status = 403;
+---
+
+<PublicLayout title={t('auth.suspendedTitle')}>
+  <div class="pj-auth-card">
+    <div class="pj-state pj-state--permission">
+      <Icon name="ban" />
+      <h1 class="pj-h2">{t('auth.suspendedTitle')}</h1>
+      <p>{t('auth.suspendedBody')}</p>
+      <form method="post" action="/logout"><button class="pj-btn" type="submit">{t('common.signOut')}</button></form>
+    </div>
+  </div>
+</PublicLayout>

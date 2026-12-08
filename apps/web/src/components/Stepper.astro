@@ -1,0 +1,24 @@
+---
+import { LIFECYCLE_STEPS, lifecycleStep, type ProposalStatus } from '@pajarito/domain';
+interface Props {
+  status: ProposalStatus;
+}
+const { status } = Astro.props;
+const { t } = Astro.locals;
+const step = lifecycleStep(status);
+---
+
+{
+  step >= 0 && (
+    <ol class="pj-steps" aria-label={t('proposal.title')}>
+      {LIFECYCLE_STEPS.map((s, i) => {
+        const state = i < step || (status === 'matched' && i === step) ? 'done' : i === step ? 'current' : 'todo';
+        return (
+          <li class="pj-step" data-state={state} aria-current={state === 'current' ? 'step' : undefined}>
+            {t(`proposal.steps.${s}`)}
+          </li>
+        );
+      })}
+    </ol>
+  )
+}

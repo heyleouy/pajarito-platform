@@ -1,0 +1,20 @@
+---
+/** Renders the one-shot flash message from the previous POST as an accessible toast. */
+import Icon from './Icon.astro';
+import type { TKey } from '@pajarito/domain/i18n';
+const { flash, t } = Astro.locals;
+---
+
+<div class="pj-toast-region" role="status" aria-live="polite" aria-atomic="true">
+  {
+    flash && (
+      <div class:list={['pj-toast', { 'pj-toast--error': flash.type === 'error' }]} data-toast>
+        <Icon name={flash.type === 'error' ? 'circle-alert' : 'circle-check'} size={18} />
+        <span>{t(flash.key as TKey, flash.params)}</span>
+        <button class="pj-toast__close" type="button" data-dismiss-toast aria-label={t('common.close')}>
+          <Icon name="x" size={16} />
+        </button>
+      </div>
+    )
+  }
+</div>

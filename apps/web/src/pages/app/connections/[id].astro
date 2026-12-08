@@ -1,0 +1,144 @@
+---
+/** Contact disclosure. Only reachable for the two matched parties; first view is audited server-side. */
+import AppLayout from '../../../layouts/AppLayout.astro';
+import Icon from '../../../components/Icon.astro';
+import State from '../../../components/State.astro';
+import { demandRef, formatBudget, formatDate, initials, whatsappLink } from '@pajarito/domain';
+import { DataError, db, type ConnectionDetail } from '../../../lib/data';
+
+const { t, locale, supabase } = Astro.locals;
+const id = Astro.params.id ?? '';
+if (!/^[0-9a-f-]{36}$/i.test(id)) return new Response(null, { status: 404 });
+let c: ConnectionDetail | null = null;
+try {
+  c = await db.getConnection(supabase, id);
+} catch (e) {
+  if (!(e instanceof DataError) || e.code !== 'not_found') throw e;
+}
+if (!c) Astro.response.status = 404;
+else await db.markProposalRead(supabase, c.proposal_id);
+const cp = c?.counterpart;
+const tel = (n: string) => `tel:${n.replace(/[^+0-9]/g, '')}`;
+---
+
+<AppLayout
+  title={cp ? cp.display_name : t('errors.notFoundTitle')}
+  back="/app/connections"
+  crumbs={[{ label: t('connection.title'), href: '/app/connections' }, { label: cp?.display_name ?? '—' }]}
+>
+  {
+    !c || !cp ? (
+      <State variant="permission" title={t('errors.notFoundTitle')} body={t('errors.notFoundBody')}>
+        <a class="pj-btn" href="/app/connections">
+          {t('connection.title')}
+        </a>
+      </State>
+    ) : (
+      <div class="pj-two-col">
+        <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-5)">
+          <section class="pj-card pj-card--accent pj-match-banner">
+            <Icon name="handshake" size={32} />
+            <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-1)">
+              <h1 class="pj-h2">{t('connection.matchTitle')}</h1>
+              <p class="pj-muted">{t('connection.matchLead')}</p>
+            </div>
+          </section>
+
+          <section class="pj-card pj-stack" aria-labelledby="who">
+            <div class="pj-row" style="flex-wrap: nowrap">
+              <span class="pj-avatar pj-avatar--lg" aria-hidden="true">
+                {initials(cp.display_name)}
+              </span>
+              <div class="pj-stack" style="--pj-stack-gap: 2px; min-width: 0">
+                <h2 id="who" class="pj-h3">
+                  {cp.display_name}
+                </h2>
+                <span class="pj-muted">
+                  {t.dyn(`taxonomy.category.${cp.category}`)}
+                  {cp.headline ? ` · ${cp.headline}` : ''}
+                </span>
+                {cp.organization && (
+                  <span class="pj-tag">
+                    <Icon name="building" size={14} />
+                    {cp.organization}
+                    {cp.city ? ` · ${cp.city}` : ''}
+                  </span>
+                )}
+              </div>
+            </div>
+            <h3 class="pj-eyebrow">{t('connection.contactTitle')}</h3>
+            <div class="pj-contact-list">
+              {cp.whatsapp && (
+                <div class="pj-contact">
+                  <Icon name="message" />
+                  <div>
+                    <small>{t('connection.whatsapp')}</small>
+                    <b class="pj-num">{cp.whatsapp}</b>
+                  </div>
+                  <a class="pj-btn pj-btn--sm pj-btn--primary" href={whatsappLink(cp.whatsapp)} target="_blank" rel="noopener noreferrer">
+                    {t('connection.openWhatsapp')}
+                  </a>
+                </div>
+              )}
+              {cp.phone && (
+                <div class="pj-contact">
+                  <Icon name="phone" />
+                  <div>
+                    <small>{t('connection.phone')}</small>
+                    <b class="pj-num">{cp.phone}</b>
+                  </div>
+                  <a class="pj-btn pj-btn--sm" href={tel(cp.phone)}>
+                    {t('connection.call')}
+                  </a>
+                </div>
+              )}
+              {cp.email && (
+                <div class="pj-contact">
+                  <Icon name="mail" />
+                  <div>
+                    <small>{t('connection.email')}</small>
+                    <b>{cp.email}</b>
+                  </div>
+                  <a class="pj-btn pj-btn--sm" href={`mailto:${cp.email}`}>
+                    {t('connection.sendEmail')}
+                  </a>
+                </div>
+              )}
+            </div>
+            <p class="pj-subtle">
+              <Icon name="shield" size={14} /> {t('connection.auditNote')}
+            </p>
+          </section>
+          <div class="pj-notice">
+            <>
+              <Icon name="info" />
+              <span>{t('connection.externalNote')}</span>
+            </>
+          </div>
+        </div>
+
+        <aside class="pj-card pj-stack" aria-labelledby="regarding">
+          <span class="pj-eyebrow" id="regarding">
+            {t('connection.regarding')}
+          </span>
+          <h2 class="pj-h3">
+            <span class="pj-num">{demandRef(c.demand.ref)}</span> ·{' '}
+            {t('demand.detailTitle', { type: t.dyn(`taxonomy.propertyType.${c.demand.property_type}`), neighborhood: c.demand.neighborhood })}
+          </h2>
+          <div class="pj-money" style="font-size: var(--pj-text-xl); font-weight: var(--pj-weight-semibold)">
+            {formatBudget(c.demand.budget_min, c.demand.budget_max, c.demand.currency, locale, t('demand.upTo'))}
+          </div>
+          <p class="pj-subtle">{t('connection.since', { date: formatDate(c.created_at, locale) })}</p>
+          <div class="pj-actions-bar">
+            <a class="pj-btn" href={`/app/proposals/${c.proposal_id}`}>
+              {t('connection.viewProposal')}
+            </a>
+            <a class="pj-btn pj-btn--ghost" href={`/app/demands/${c.demand.id}`}>
+              {t('proposal.actions.viewDemand')}
+            </a>
+          </div>
+        </aside>
+      </div>
+    )
+  }
+</AppLayout>

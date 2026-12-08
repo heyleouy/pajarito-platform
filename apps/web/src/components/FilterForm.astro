@@ -1,0 +1,164 @@
+---
+/**
+ * Discover filters. Rendered twice (desktop pane + mobile sheet) with distinct id prefixes.
+ * Plain GET form: every filter state is a shareable URL.
+ */
+import { BEDROOM_CHOICES, CURRENCIES, DEMAND_PURPOSES, DEVELOPMENT_STAGES, PERIODS, PROPERTY_TYPES, type SearchFilters } from '@pajarito/domain';
+
+interface Props {
+  idp: string;
+  filters: SearchFilters;
+  neighborhoods: { neighborhood: string; active_count: number }[];
+}
+const { idp, filters: f, neighborhoods } = Astro.props;
+const { t } = Astro.locals;
+const hoods = [...new Set([...f.hood, ...neighborhoods.slice(0, 14).map((n) => n.neighborhood)])];
+const counts = new Map(neighborhoods.map((n) => [n.neighborhood, n.active_count]));
+---
+
+<form method="get" action="/app/discover" class="pj-filter-form" data-filter-form>
+  {f.q && <input type="hidden" name="q" value={f.q} />}
+  {f.sort !== 'recent' && <input type="hidden" name="sort" value={f.sort} />}
+
+  {/* Scope is chosen with the tabs above the results; keep it when applying filters. */}
+  {f.scope !== 'active' && <input type="hidden" name="scope" value={f.scope} />}
+
+  <fieldset class="pj-fieldset">
+    <legend>{t('discover.filterLabels.neighborhood')}</legend>
+    <div class="pj-segmented">
+      {
+        hoods.map((h) => (
+          <label class="pj-choice">
+            <>
+              <input type="checkbox" name="hood" value={h} checked={f.hood.includes(h)} />
+              <span>
+                {h}
+                {counts.get(h) ? <small class="pj-subtle"> {counts.get(h)}</small> : null}
+              </span>
+            </>
+          </label>
+        ))
+      }
+    </div>
+  </fieldset>
+
+  <fieldset class="pj-fieldset">
+    <legend>{t('discover.filterLabels.budget')}</legend>
+    <div class="pj-filter-form__range">
+      <div class="pj-field">
+        <label class="pj-label pj-subtle" for={`${idp}-min`}>{t('discover.filterLabels.budgetMin')}</label>
+        <input class="pj-input" id={`${idp}-min`} name="min" inputmode="numeric" value={f.min ?? ''} autocomplete="off" />
+      </div>
+      <div class="pj-field">
+        <label class="pj-label pj-subtle" for={`${idp}-max`}>{t('discover.filterLabels.budgetMax')}</label>
+        <input class="pj-input" id={`${idp}-max`} name="max" inputmode="numeric" value={f.max ?? ''} autocomplete="off" />
+      </div>
+    </div>
+    <label class="pj-sr-only" for={`${idp}-currency`}>{t('demand.fields.currency')}</label>
+    <select class="pj-select" id={`${idp}-currency`} name="currency">
+      {
+        CURRENCIES.map((c) => (
+          <option value={c} selected={f.currency === c}>
+            {c}
+          </option>
+        ))
+      }
+    </select>
+  </fieldset>
+
+  <fieldset class="pj-fieldset">
+    <legend>{t('discover.filterLabels.bedrooms')}</legend>
+    <div class="pj-segmented">
+      <label class="pj-choice"><input type="radio" name="beds" value="" checked={f.beds === null} /><span>{t('demand.anyBedrooms')}</span></label>
+      {
+        BEDROOM_CHOICES.map((b) => (
+          <label class="pj-choice">
+            <>
+              <input type="radio" name="beds" value={b} checked={f.beds === b} />
+              <span>{b === 4 ? '4+' : b}</span>
+            </>
+          </label>
+        ))
+      }
+    </div>
+  </fieldset>
+
+  <fieldset class="pj-fieldset">
+    <legend>{t('discover.filterLabels.type')}</legend>
+    <div class="pj-segmented">
+      {
+        PROPERTY_TYPES.map((p) => (
+          <label class="pj-choice">
+            <>
+              <input type="checkbox" name="type" value={p} checked={f.type.includes(p)} />
+              <span>{t(`taxonomy.propertyType.${p}`)}</span>
+            </>
+          </label>
+        ))
+      }
+    </div>
+  </fieldset>
+
+  <fieldset class="pj-fieldset">
+    <legend>{t('discover.filterLabels.purpose')}</legend>
+    <div class="pj-segmented">
+      {
+        DEMAND_PURPOSES.map((p) => (
+          <label class="pj-choice">
+            <>
+              <input type="checkbox" name="purpose" value={p} checked={f.purpose.includes(p)} />
+              <span>{t(`taxonomy.purpose.${p}`)}</span>
+            </>
+          </label>
+        ))
+      }
+    </div>
+  </fieldset>
+
+  <fieldset class="pj-fieldset">
+    <legend>{t('discover.filterLabels.stage')}</legend>
+    <div class="pj-segmented">
+      {
+        DEVELOPMENT_STAGES.map((p) => (
+          <label class="pj-choice">
+            <>
+              <input type="checkbox" name="stage" value={p} checked={f.stage.includes(p)} />
+              <span>{t(`taxonomy.stage.${p}`)}</span>
+            </>
+          </label>
+        ))
+      }
+    </div>
+  </fieldset>
+
+  <fieldset class="pj-fieldset">
+    <legend>{t('discover.filterLabels.period')}</legend>
+    <div class="pj-segmented">
+      {
+        PERIODS.map((p) => (
+          <label class="pj-choice">
+            <>
+              <input type="radio" name="period" value={p} checked={f.period === p} />
+              <span>{t(`discover.period.${p}`)}</span>
+            </>
+          </label>
+        ))
+      }
+    </div>
+    <div class="pj-filter-form__range" data-custom-range>
+      <div class="pj-field">
+        <label class="pj-label pj-subtle" for={`${idp}-from`}>{t('discover.filterLabels.from')}</label>
+        <input class="pj-input" type="date" id={`${idp}-from`} name="from" value={f.from ?? ''} />
+      </div>
+      <div class="pj-field">
+        <label class="pj-label pj-subtle" for={`${idp}-to`}>{t('discover.filterLabels.to')}</label>
+        <input class="pj-input" type="date" id={`${idp}-to`} name="to" value={f.to ?? ''} />
+      </div>
+    </div>
+  </fieldset>
+
+  <div class="pj-filter-actions">
+    <a class="pj-btn pj-btn--ghost" href={`/app/discover${f.q ? `?q=${encodeURIComponent(f.q)}` : ''}`}>{t('common.clearAll')}</a>
+    <button class="pj-btn pj-btn--primary" type="submit">{t('discover.showResults')}</button>
+  </div>
+</form>

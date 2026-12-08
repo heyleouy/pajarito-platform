@@ -1,0 +1,334 @@
+---
+import { z } from 'zod';
+import AppLayout from '../../layouts/AppLayout.astro';
+import Icon from '../../components/Icon.astro';
+import FormError from '../../components/FormError.astro';
+import AccountNav from '../../components/AccountNav.astro';
+import { ORGANIZATION_KINDS, PROFESSIONAL_CATEGORIES, containsContactInfo, fieldErrors, toErrorCode } from '@pajarito/domain';
+import type { TKey } from '@pajarito/domain/i18n';
+import { db } from '../../lib/data';
+import { formObject, readForm, setFlash } from '../../lib/http';
+import { passwordSchema } from '../../lib/password';
+import { optional } from '../../lib/forms';
+
+const { t, supabase, user } = Astro.locals;
+const noContact = (v: string) => !containsContactInfo(v);
+const text = (max: number) => optional(z.string().trim().max(max).refine(noContact, 'contact_info_detected'));
+const phone = optional(
+  z
+    .string()
+    .trim()
+    .max(24)
+    .regex(/^(\+?[0-9 ()-]{6,24})?$/, 'validation')
+    .transform((v) => v || null),
+);
+const schemas = {
+  profile: z.object({
+    display_name: text(80).pipe(z.string().min(2, 'required')),
+    category: z.enum(PROFESSIONAL_CATEGORIES),
+    headline: text(140).transform((v) => v || null),
+    city: text(80).transform((v) => v || null),
+  }),
+  contact: z
+    .object({
+      email: optional(
+        z
+          .email('invalid_email')
+          .or(z.literal(''))
+          .transform((v) => v || null),
+      ),
+      phone,
+      whatsapp: phone,
+    })
+    .refine((d) => d.email || d.phone || d.whatsapp, { path: ['phone'], message: 'contact_required' }),
+  organization: z.object({ name: text(120).pipe(z.string().min(2, 'required')), kind: z.enum(ORGANIZATION_KINDS), city: text(80).transform((v) => v || null) }),
+  security: z.object({ password: passwordSchema }),
+};
+type Section = keyof typeof schemas;
+let section: Section | null = null;
+let errors: Record<string, string> = {};
+let posted: Record<string, string> = {};
+let formError: string | null = null;
+
+if (Astro.request.method === 'POST') {
+  const form = await readForm(Astro.request);
+  posted = formObject(form);
+  const s = posted.section as Section;
+  if (s in schemas) {
+    section = s;
+    const parsed = schemas[s].safeParse(posted);
+    if (!parsed.success) {
+      errors = fieldErrors(parsed.error);
+      if (s === 'security') errors = { password: 'weak_password' };
+    } else {
+      try {
+        const d = parsed.data as Record<string, string | null>;
+        if (s === 'profile') {
+          const { error } = await supabase.rpc('update_profile', {
+            p_display_name: d.display_name,
+            p_category: d.category,
+            p_headline: d.headline,
+            p_city: d.city,
+          });
+          if (error) throw error;
+        } else if (s === 'contact') {
+          const { error } = await supabase.rpc('update_contact', { p_email: d.email, p_phone: d.phone, p_whatsapp: d.whatsapp });
+          if (error) throw error;
+        } else if (s === 'organization') {
+          const { error } = await supabase.rpc('update_organization', { p_name: d.name, p_kind: d.kind, p_city: d.city });
+          if (error) throw error;
+        } else {
+          const { error } = await supabase.auth.updateUser({ password: d.password! });
+          if (error) throw Object.assign(new Error('weak_password'), { code: 'weak_password' });
+          setFlash(Astro.cookies, { type: 'success', key: 'auth.passwordUpdated' });
+          return Astro.redirect('/app/profile#security', 303);
+        }
+        setFlash(Astro.cookies, { type: 'success', key: 'common.saved' });
+        return Astro.redirect(`/app/profile#${s}`, 303);
+      } catch (e) {
+        formError = s === 'security' ? 'weak_password' : toErrorCode(e);
+      }
+    }
+    Astro.response.status = 422;
+  }
+}
+
+const acct = await db.myAccount(supabase, user!.id);
+const val = (s: Section, k: string, current: string | null | undefined) => (section === s && posted[k] !== undefined ? posted[k] : (current ?? ''));
+const err = (s: Section, k: string) => (section === s ? errors[k] : undefined);
+const inv = (s: Section, k: string) => (err(s, k) ? 'true' : undefined);
+const canEditOrg = acct.orgRole === 'org_admin';
+---
+
+<AppLayout title={t('account.title')} crumbs={[{ label: t('account.title') }]}>
+  <div class="pj-page-head">
+    <div>
+      <h1 class="pj-h1">{t('account.title')}</h1>
+      <p>{t('account.lead')}</p>
+    </div>
+  </div>
+  <div class="pj-settings-grid">
+    <AccountNav />
+    <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-5)">
+      {
+        formError && (
+          <div class="pj-notice pj-notice--danger" role="alert">
+            <>
+              <Icon name="circle-alert" />
+              <span>{t(`errors.codes.${formError}` as TKey)}</span>
+            </>
+          </div>
+        )
+      }
+
+      <form method="post" class="pj-card pj-form-section" id="profile" aria-labelledby="h-profile" novalidate>
+        <input type="hidden" name="section" value="profile" />
+        <h2 id="h-profile">{t('account.sections.profile')}</h2>
+        <p class="pj-muted">{t('account.profileLead')}</p>
+        <div class="pj-form-grid">
+          <div class="pj-field">
+            <label class="pj-label" for="display_name">{t('invite.displayName')}</label>
+            <input
+              class="pj-input"
+              id="display_name"
+              name="display_name"
+              required
+              maxlength="80"
+              autocomplete="name"
+              value={val('profile', 'display_name', acct.profile.display_name)}
+              aria-invalid={inv('profile', 'display_name')}
+              aria-describedby={err('profile', 'display_name') ? 'display_name-error' : undefined}
+            />
+            <FormError id="display_name-error" code={err('profile', 'display_name')} />
+          </div>
+          <div class="pj-field">
+            <label class="pj-label" for="category">{t('invite.category')}</label>
+            <select class="pj-select" id="category" name="category">
+              {
+                PROFESSIONAL_CATEGORIES.map((c) => (
+                  <option value={c} selected={val('profile', 'category', acct.profile.category) === c}>
+                    {t(`taxonomy.category.${c}`)}
+                  </option>
+                ))
+              }
+            </select>
+          </div>
+          <div class="pj-field">
+            <label class="pj-label" for="headline">{t('account.headline')} <span class="pj-optional">({t('common.optional')})</span></label>
+            <input
+              class="pj-input"
+              id="headline"
+              name="headline"
+              maxlength="140"
+              value={val('profile', 'headline', acct.profile.headline)}
+              placeholder={t('account.headlinePlaceholder')}
+              aria-invalid={inv('profile', 'headline')}
+              aria-describedby={err('profile', 'headline') ? 'headline-error' : undefined}
+            />
+            <FormError id="headline-error" code={err('profile', 'headline')} />
+          </div>
+          <div class="pj-field">
+            <label class="pj-label" for="pcity">{t('invite.city')} <span class="pj-optional">({t('common.optional')})</span></label>
+            <input class="pj-input" id="pcity" name="city" maxlength="80" value={val('profile', 'city', acct.profile.city)} autocomplete="address-level2" />
+          </div>
+        </div>
+        <div class="pj-form-actions" style="margin-top: 0"><button class="pj-btn pj-btn--primary" type="submit">{t('common.saveChanges')}</button></div>
+      </form>
+
+      <form method="post" class="pj-card pj-form-section" id="contact" aria-labelledby="h-contact" novalidate>
+        <input type="hidden" name="section" value="contact" />
+        <h2 id="h-contact"><Icon name="lock" size={18} /> {t('account.sections.contact')}</h2>
+        <div class="pj-notice pj-notice--privacy"><Icon name="shield" /><span>{t('account.contactLead')}</span></div>
+        <div class="pj-form-grid">
+          <div class="pj-field">
+            <label class="pj-label" for="whatsapp">{t('connection.whatsapp')}</label>
+            <input
+              class="pj-input"
+              id="whatsapp"
+              name="whatsapp"
+              type="tel"
+              inputmode="tel"
+              value={val('contact', 'whatsapp', acct.contact?.whatsapp)}
+              aria-invalid={inv('contact', 'whatsapp')}
+              aria-describedby={err('contact', 'whatsapp') ? 'whatsapp-error' : undefined}
+            />
+            <FormError id="whatsapp-error" code={err('contact', 'whatsapp')} />
+          </div>
+          <div class="pj-field">
+            <label class="pj-label" for="phone">{t('connection.phone')}</label>
+            <input
+              class="pj-input"
+              id="phone"
+              name="phone"
+              type="tel"
+              inputmode="tel"
+              autocomplete="tel"
+              value={val('contact', 'phone', acct.contact?.phone)}
+              aria-invalid={inv('contact', 'phone')}
+              aria-describedby={err('contact', 'phone') ? 'phone-error' : undefined}
+            />
+            {
+              err('contact', 'phone') === 'contact_required' ? (
+                <p class="pj-error-text" id="phone-error">
+                  <Icon name="circle-alert" size={14} />
+                  {t('account.contactRequired')}
+                </p>
+              ) : (
+                <FormError id="phone-error" code={err('contact', 'phone')} />
+              )
+            }
+          </div>
+          <div class="pj-field">
+            <label class="pj-label" for="cemail">{t('connection.email')}</label>
+            <input
+              class="pj-input"
+              id="cemail"
+              name="email"
+              type="email"
+              autocomplete="email"
+              value={val('contact', 'email', acct.contact?.email)}
+              aria-invalid={inv('contact', 'email')}
+              aria-describedby={err('contact', 'email') ? 'email-error' : undefined}
+            />
+            <FormError id="email-error" code={err('contact', 'email')} />
+          </div>
+        </div>
+        <div class="pj-form-actions" style="margin-top: 0"><button class="pj-btn pj-btn--primary" type="submit">{t('common.saveChanges')}</button></div>
+      </form>
+
+      <form method="post" class="pj-card pj-form-section" id="organization" aria-labelledby="h-org" novalidate>
+        <input type="hidden" name="section" value="organization" />
+        <h2 id="h-org">{t('account.sections.organization')}</h2>
+        <p class="pj-muted">{t('account.organizationLead')}</p>
+        {
+          !canEditOrg && (
+            <div class="pj-notice">
+              <>
+                <Icon name="info" />
+                <span>{t('account.organizationMemberNote')}</span>
+              </>
+            </div>
+          )
+        }
+        <fieldset class="pj-fieldset" disabled={!canEditOrg}>
+          <legend class="pj-sr-only">{t('account.sections.organization')}</legend>
+          <div class="pj-form-grid">
+            <div class="pj-field">
+              <label class="pj-label" for="oname">{t('invite.organizationName')}</label>
+              <input
+                class="pj-input"
+                id="oname"
+                name="name"
+                maxlength="120"
+                autocomplete="organization"
+                value={val('organization', 'name', acct.organization?.name)}
+                aria-invalid={inv('organization', 'name')}
+                aria-describedby={err('organization', 'name') ? 'oname-error' : undefined}
+              />
+              <FormError id="oname-error" code={err('organization', 'name')} />
+            </div>
+            <div class="pj-field">
+              <label class="pj-label" for="okind">{t('invite.organizationKind')}</label>
+              <select class="pj-select" id="okind" name="kind">
+                {
+                  ORGANIZATION_KINDS.map((k) => (
+                    <option value={k} selected={val('organization', 'kind', acct.organization?.kind) === k}>
+                      {t(`taxonomy.organizationKind.${k}`)}
+                    </option>
+                  ))
+                }
+              </select>
+            </div>
+            <div class="pj-field">
+              <label class="pj-label" for="ocity">{t('invite.city')} <span class="pj-optional">({t('common.optional')})</span></label>
+              <input class="pj-input" id="ocity" name="city" maxlength="80" value={val('organization', 'city', acct.organization?.city)} />
+            </div>
+          </div>
+          {
+            canEditOrg && (
+              <div class="pj-form-actions" style="margin-top: var(--pj-space-4)">
+                <button class="pj-btn pj-btn--primary" type="submit">
+                  {t('common.saveChanges')}
+                </button>
+              </div>
+            )
+          }
+        </fieldset>
+      </form>
+
+      <form method="post" class="pj-card pj-form-section" id="security" aria-labelledby="h-sec" novalidate>
+        <input type="hidden" name="section" value="security" />
+        <h2 id="h-sec">{t('account.sections.security')}</h2>
+        <p class="pj-muted">{t('account.securityLead')}</p>
+        <p><span class="pj-subtle">{t('account.currentEmail')}:</span> <b>{user!.email}</b></p>
+        <input type="text" name="username" autocomplete="username" value={user!.email} hidden />
+        <div class="pj-field" style="max-width: 420px">
+          <label class="pj-label" for="password">{t('auth.newPassword')}</label>
+          <input
+            class="pj-input"
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="new-password"
+            minlength="10"
+            required
+            aria-invalid={inv('security', 'password')}
+            aria-describedby={`pw-hint${err('security', 'password') ? ' password-error' : ''}`}
+          />
+          <p class="pj-hint" id="pw-hint">{t('auth.passwordHint')}</p>
+          {
+            err('security', 'password') && (
+              <p class="pj-error-text" id="password-error">
+                <Icon name="circle-alert" size={14} />
+                {t('errors.codes.weak_password')}
+              </p>
+            )
+          }
+        </div>
+        <div class="pj-form-actions" style="margin-top: 0; justify-content: flex-start">
+          <button class="pj-btn" type="submit"><Icon name="key" />{t('account.changePassword')}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</AppLayout>

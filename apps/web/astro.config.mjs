@@ -1,0 +1,23 @@
+// @ts-check
+import { defineConfig } from 'astro/config';
+import node from '@astrojs/node';
+
+export default defineConfig({
+  output: 'server',
+  adapter: node({ mode: 'standalone' }),
+  server: { host: '127.0.0.1', port: 4400 },
+  // Rejects cross-origin form POSTs (CSRF) for every on-demand route.
+  // CSRF is enforced by our own same-origin guard in src/middleware.ts (identical in dev and prod,
+  // keyed on APP_URL). Astro's checkOrigin only runs in production builds and depends on host
+  // trust settings (security.allowedDomains), which made it reject legitimate requests. See docs/DECISIONS.md.
+  security: { checkOrigin: false },
+  build: { inlineStylesheets: 'never' },
+  devToolbar: { enabled: false },
+  vite: {
+    envDir: '../..',
+    // Keep every script external so the CSP needs no 'unsafe-inline'.
+    build: { assetsInlineLimit: 0 },
+    ssr: { noExternal: ['@pajarito/domain', '@pajarito/design-system'] },
+    server: { fs: { allow: ['../..', '../../../pajarito-design-system'] } },
+  },
+});

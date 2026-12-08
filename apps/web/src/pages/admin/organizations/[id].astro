@@ -1,0 +1,94 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import Icon from '../../../components/Icon.astro';
+import OrganizationForm from '../../../components/OrganizationForm.astro';
+import InviteForm from '../../../components/InviteForm.astro';
+import PendingInvitations from '../../../components/PendingInvitations.astro';
+import TeamMembers from '../../../components/TeamMembers.astro';
+import { fieldErrors, toErrorCode } from '@pajarito/domain';
+import type { TKey } from '@pajarito/domain/i18n';
+import { db, DataError } from '../../../lib/data';
+import { formObject, readForm, setFlash } from '../../../lib/http';
+import { organizationSchema } from '../../../lib/forms';
+import { handleInvitationIntent, type InvitationOutcome } from '../../../lib/invitations';
+
+const { t, locale, supabase } = Astro.locals;
+const id = Astro.params.id ?? '';
+if (!/^[0-9a-f-]{36}$/i.test(id)) return new Response(null, { status: 404 });
+const self = `/admin/organizations/${id}`;
+
+let values: Record<string, string> = {};
+let orgErrors: Record<string, string> = {};
+let orgError: string | null = null;
+let outcome: InvitationOutcome | null = null;
+
+if (Astro.request.method === 'POST') {
+  values = formObject(await readForm(Astro.request));
+  if (values.intent === 'save-organization') {
+    const parsed = organizationSchema.safeParse(values);
+    if (!parsed.success) orgErrors = fieldErrors(parsed.error);
+    else {
+      try {
+        await db.admin.saveOrganization(supabase, id, parsed.data);
+        setFlash(Astro.cookies, { type: 'success', key: 'admin.orgs.saved' });
+        return Astro.redirect(self, 303);
+      } catch (e) {
+        orgError = toErrorCode(e);
+      }
+    }
+    Astro.response.status = 422;
+  } else {
+    outcome = await handleInvitationIntent({ cookies: Astro.cookies, supabase, locale, self }, values, (v) =>
+      db.admin.createInvitation(supabase, { ...v, organization_id: id }),
+    );
+    if (outcome?.redirect) return Astro.redirect(outcome.redirect, 303);
+    if (outcome?.errors || outcome?.formError) Astro.response.status = 422;
+    Astro.response.headers.set('Cache-Control', 'no-store');
+  }
+}
+
+let team;
+try {
+  team = await db.admin.organization(supabase, id);
+} catch (e) {
+  if (e instanceof DataError && e.code === 'not_found') return new Response(null, { status: 404 });
+  throw e;
+}
+if (!team.organization) return new Response(null, { status: 404 });
+const org = team.organization;
+---
+
+<AdminLayout title={org.name}>
+  <p style="margin-bottom: var(--pj-space-4)">
+    <a class="pj-link pj-back" href="/admin/organizations"><Icon name="arrow-left" size={16} /> {t('admin.orgs.back')}</a>
+  </p>
+  <div class="pj-two-col">
+    <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-6)">
+      <section class="pj-stack" aria-labelledby="team-title">
+        <div class="pj-row" style="justify-content: space-between">
+          <h2 id="team-title" class="pj-h3">{t('admin.orgs.team')}</h2>
+          <span class:list={['pj-badge', org.status === 'active' ? 'pj-badge--active' : 'pj-badge--neutral']}>
+            {t.dyn(`taxonomy.orgStatus.${org.status}`)}
+          </span>
+        </div>
+        <TeamMembers members={team.members} editHref={(m) => `/admin/users/${m.user_id}`} />
+      </section>
+      <PendingInvitations invitations={team.invitations} />
+    </div>
+    <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-6)">
+      {org.status === 'active' && <InviteForm outcome={outcome} values={values} kind={org.kind} organizationId={org.id} />}
+      <section class="pj-card pj-stack" aria-labelledby="org-details">
+        <h2 id="org-details" class="pj-h3">{t('admin.orgs.details')}</h2>
+        {
+          orgError && (
+            <div class="pj-notice pj-notice--danger" role="alert">
+              <Icon name="circle-alert" />
+              <span>{t(`errors.codes.${orgError}` as TKey)}</span>
+            </div>
+          )
+        }
+        <OrganizationForm org={org} values={values} errors={orgErrors} />
+      </section>
+    </div>
+  </div>
+</AdminLayout>

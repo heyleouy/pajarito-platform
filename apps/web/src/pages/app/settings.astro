@@ -1,0 +1,80 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import Icon from '../../components/Icon.astro';
+import AccountNav from '../../components/AccountNav.astro';
+import { LOCALES, THEMES } from '@pajarito/domain';
+import { dictionaries } from '@pajarito/domain/i18n';
+
+const { t, locale, theme } = Astro.locals;
+const helpItems = t.list('account.helpItems');
+---
+
+<AppLayout
+  title={t('account.sections.preferences')}
+  crumbs={[{ label: t('account.title'), href: '/app/profile' }, { label: t('account.sections.preferences') }]}
+>
+  <div class="pj-page-head">
+    <div><h1 class="pj-h1">{t('account.sections.preferences')}</h1></div>
+  </div>
+  <div class="pj-settings-grid">
+    <AccountNav />
+    <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-5)">
+      <form method="post" action="/api/preferences" class="pj-card pj-form-section" aria-labelledby="h-pref">
+        <input type="hidden" name="next" value="/app/settings" />
+        <h2 id="h-pref">{t('account.sections.preferences')}</h2>
+        <fieldset class="pj-fieldset">
+          <legend class="pj-label">{t('account.locale')}</legend>
+          <div class="pj-segmented">
+            {
+              LOCALES.map((l) => (
+                <label class="pj-choice">
+                  <>
+                    <input type="radio" name="locale" value={l} checked={l === locale} />
+                    <span lang={l}>{dictionaries[l].meta.name}</span>
+                  </>
+                </label>
+              ))
+            }
+          </div>
+          <p class="pj-hint"><Icon name="languages" size={14} /> {t('account.languageNote')}</p>
+        </fieldset>
+        <fieldset class="pj-fieldset">
+          <legend class="pj-label">{t('account.theme.label')}</legend>
+          <div class="pj-segmented">
+            {
+              THEMES.map((th) => (
+                <label class="pj-choice">
+                  <>
+                    <input type="radio" name="theme" value={th} checked={th === theme} />
+                    <span>
+                      <Icon name={th === 'dark' ? 'moon' : th === 'light' ? 'sun' : 'monitor'} size={16} />
+                      {t(`account.theme.${th}`)}
+                    </span>
+                  </>
+                </label>
+              ))
+            }
+          </div>
+        </fieldset>
+        <div class="pj-form-actions" style="margin-top: 0"><button class="pj-btn pj-btn--primary" type="submit">{t('common.saveChanges')}</button></div>
+      </form>
+
+      <section class="pj-card pj-form-section" id="help" aria-labelledby="h-help">
+        <h2 id="h-help"><Icon name="help" size={18} /> {t('account.sections.help')}</h2>
+        <p class="pj-muted">{t('account.helpLead')}</p>
+        <ul class="pj-list">
+          {
+            helpItems.map((h) => (
+              <li class="pj-row" style="flex-wrap: nowrap; align-items: flex-start">
+                <>
+                  <Icon name="check" size={16} />
+                  <span>{h}</span>
+                </>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+    </div>
+  </div>
+</AppLayout>

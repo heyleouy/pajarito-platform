@@ -1,0 +1,48 @@
+---
+import PublicLayout from '../layouts/PublicLayout.astro';
+import Icon from '../components/Icon.astro';
+import isoDark from '@pajarito/design-system/brand/isotype-primary-transparent.svg?url';
+import isoLight from '@pajarito/design-system/brand/isotype-light-transparent.svg?url';
+
+if (Astro.locals.viewer?.status === 'active') return Astro.redirect('/app', 303);
+const { t } = Astro.locals;
+const steps = ['publish', 'discover', 'propose', 'connect'] as const;
+---
+
+<PublicLayout>
+  <div class="pj-landing">
+    <section class="pj-hero">
+      <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-5)">
+        <span class="pj-eyebrow">{t('landing.eyebrow')}</span>
+        <h1>{t('landing.title')}</h1>
+        <p class="pj-slogan">{t('brand.slogan')}</p>
+        <p class="pj-hero__lead">{t('landing.lead')}</p>
+        <div class="pj-row">
+          <a class="pj-btn pj-btn--primary" href="/login">{t('landing.ctaLogin')} <Icon name="arrow-right" /></a>
+          <a class="pj-btn" href="/invite">{t('landing.ctaInvite')}</a>
+        </div>
+      </div>
+      <div class="pj-hero__art" aria-hidden="true">
+        <img class="pj-brand__iso pj-brand__iso--dark" src={isoDark} alt="" width="246" height="184" />
+        <img class="pj-brand__iso pj-brand__iso--light" src={isoLight} alt="" width="246" height="184" />
+      </div>
+    </section>
+    <ol class="pj-steps-grid">
+      {
+        steps.map((s) => (
+          <li>
+            <h3>{t(`landing.steps.${s}.title`)}</h3>
+            <p>{t(`landing.steps.${s}.body`)}</p>
+          </li>
+        ))
+      }
+    </ol>
+    <section class="pj-card pj-card--accent pj-row" style="align-items: flex-start; flex-wrap: nowrap;">
+      <Icon name="shield" size={24} class="pj-accent-icon" />
+      <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-2)">
+        <h2 class="pj-h3">{t('landing.privacyTitle')}</h2>
+        <p class="pj-muted">{t('landing.privacyBody')}</p>
+      </div>
+    </section>
+  </div>
+</PublicLayout>

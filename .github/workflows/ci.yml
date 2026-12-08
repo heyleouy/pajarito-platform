@@ -1,0 +1,51 @@
+# Runs on pull requests and pushes. Uses a throwaway local Supabase inside the runner;
+# no secrets or remote projects are involved. The design system is checked out as a sibling
+# because apps/web depends on it via `link:../../../pajarito-design-system`.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: pajarito-platform }
+      - uses: actions/checkout@v4
+        with: { repository: heyleouy/pajarito-design-system, path: pajarito-design-system }
+      - uses: actions/checkout@v4
+        with: { repository: heyleouy/pajarito-brand-kit, path: pajarito-brand-kit }
+      - uses: pnpm/action-setup@v4
+        with: { version: 10.23.0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: supabase/setup-cli@v1
+        with: { version: 2.72.7 }
+      - name: Design system
+        working-directory: pajarito-design-system
+        run: pnpm install --frozen-lockfile && pnpm typecheck && pnpm test && pnpm build
+      - name: Install
+        working-directory: pajarito-platform
+        run: pnpm install --frozen-lockfile
+      - name: Static checks and unit tests
+        working-directory: pajarito-platform
+        run: pnpm typecheck && pnpm lint && pnpm test
+      - name: Start local Supabase and seed
+        working-directory: pajarito-platform
+        run: supabase start && ./scripts/env-local.sh && pnpm db:seed:test
+      - name: Integration tests
+        working-directory: pajarito-platform
+        run: pnpm test:integration
+      - name: E2E (production build)
+        working-directory: pajarito-platform
+        run: |
+          pnpm --filter @pajarito/web exec playwright install --with-deps chromium
+          pnpm build
+          CI=1 pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-report, path: pajarito-platform/apps/web/playwright-report }

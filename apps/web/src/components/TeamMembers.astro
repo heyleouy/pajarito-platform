@@ -1,0 +1,112 @@
+---
+/**
+ * Members of one organization. `editHref` links each row to the super admin's user editor;
+ * `editable` renders inline role/status controls for the org admin (never on their own row or on a platform super admin).
+ */
+import Icon from './Icon.astro';
+import { ACCOUNT_STATUSES, ORG_ROLES, formatRelative } from '@pajarito/domain';
+import type { TeamMember } from '../lib/data';
+
+interface Props {
+  members: TeamMember[];
+  editHref?: ((m: TeamMember) => string) | undefined;
+  editable?: boolean | undefined;
+}
+const { members, editHref, editable } = Astro.props;
+const { t, locale, user } = Astro.locals;
+---
+
+{
+  members.length === 0 ? (
+    <p class="pj-muted">{t('admin.orgs.noMembers')}</p>
+  ) : (
+    <div class="pj-table-wrap pj-card pj-card--flush">
+      <table class="pj-table pj-table--stack">
+        <caption class="pj-sr-only">{t('team.members')}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t('admin.users.name')}</th>
+            <th scope="col">{t('team.role')}</th>
+            <th scope="col">{t('team.status')}</th>
+            <th scope="col">{t('admin.users.lastSeen')}</th>
+            <th scope="col">
+              <span class="pj-sr-only">{t('common.edit')}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {members.map((m) => {
+            const self = m.user_id === user?.id;
+            const locked = self || m.is_platform_admin;
+            const formId = `member-${m.user_id}`;
+            return (
+              <tr>
+                <th scope="row" data-label={t('admin.users.name')}>
+                  <b>{m.display_name}</b> {self && <span class="pj-badge pj-badge--neutral">{t('team.you')}</span>}
+                  {m.is_platform_admin && <span class="pj-badge pj-badge--info">{t('admin.users.adminBadge')}</span>}
+                  <br />
+                  <span class="pj-subtle">{m.email}</span>
+                </th>
+                {editable && !locked ? (
+                  <>
+                    <td data-label={t('team.role')}>
+                      <label class="pj-sr-only" for={`${formId}-role`}>
+                        {t('team.role')}
+                      </label>
+                      <select class="pj-select" id={`${formId}-role`} name="role" form={formId}>
+                        {ORG_ROLES.map((r) => (
+                          <option value={r} selected={m.role === r}>
+                            {t(`taxonomy.orgRole.${r}`)}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td data-label={t('team.status')}>
+                      <label class="pj-sr-only" for={`${formId}-status`}>
+                        {t('team.status')}
+                      </label>
+                      <select class="pj-select" id={`${formId}-status`} name="status" form={formId}>
+                        {ACCOUNT_STATUSES.map((s) => (
+                          <option value={s} selected={m.status === s}>
+                            {t(`taxonomy.accountStatus.${s}`)}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                  </>
+                ) : (
+                  <>
+                    <td data-label={t('team.role')}>{t.dyn(`taxonomy.orgRole.${m.role}`)}</td>
+                    <td data-label={t('team.status')}>
+                      <span class:list={['pj-badge', m.status === 'active' ? 'pj-badge--active' : 'pj-badge--danger']}>
+                        {t.dyn(`taxonomy.accountStatus.${m.status}`)}
+                      </span>
+                    </td>
+                  </>
+                )}
+                <td data-label={t('admin.users.lastSeen')}>{m.last_seen_at ? formatRelative(m.last_seen_at, locale) : t('admin.users.never')}</td>
+                <td>
+                  {editHref && (
+                    <a class="pj-btn pj-btn--sm pj-btn--ghost" href={editHref(m)}>
+                      <Icon name="pencil" size={16} />
+                      {t('admin.members.edit')}
+                    </a>
+                  )}
+                  {editable && !locked && (
+                    <form method="post" id={formId}>
+                      <input type="hidden" name="intent" value="member" />
+                      <input type="hidden" name="user_id" value={m.user_id} />
+                      <button class="pj-btn pj-btn--sm" type="submit">
+                        {t('team.save')}
+                      </button>
+                    </form>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}

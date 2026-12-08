@@ -1,0 +1,113 @@
+---
+/**
+ * Every invitation across organizations. New invitations are emailed; the one-time link is
+ * only shown when the email could not be sent. Only the token's hash is stored.
+ */
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import Icon from '../../components/Icon.astro';
+import InviteForm from '../../components/InviteForm.astro';
+import { formatDate } from '@pajarito/domain';
+import { db } from '../../lib/data';
+import { formObject, readForm } from '../../lib/http';
+import { handleInvitationIntent, type InvitationOutcome } from '../../lib/invitations';
+
+const { t, locale, supabase } = Astro.locals;
+const orgParam = Astro.url.searchParams.get('org');
+const orgId = orgParam && /^[0-9a-f-]{36}$/i.test(orgParam) ? orgParam : null;
+const self = `/admin/invitations${Astro.url.search}`;
+let outcome: InvitationOutcome | null = null;
+let values: Record<string, string> = {};
+
+if (Astro.request.method === 'POST') {
+  values = formObject(await readForm(Astro.request));
+  outcome = await handleInvitationIntent({ cookies: Astro.cookies, supabase, locale, self }, values, (v) =>
+    db.admin.createInvitation(supabase, { ...v, organization_id: v.organization_id ?? '' }),
+  );
+  if (outcome?.redirect) return Astro.redirect(outcome.redirect, 303);
+  if (outcome?.errors || outcome?.formError) Astro.response.status = 422;
+  // The fallback link is rendered directly, never redirected, so the token stays out of URLs and logs.
+  Astro.response.headers.set('Cache-Control', 'no-store');
+}
+const [invitations, organizations] = await Promise.all([db.admin.invitations(supabase, orgId), db.admin.organizations(supabase, null)]);
+const activeOrgs = organizations.filter((o) => o.status === 'active');
+---
+
+<AdminLayout title={t('admin.invitations.title')}>
+  <div class="pj-two-col">
+    {
+      activeOrgs.length === 0 ? (
+        <section class="pj-card pj-stack">
+          <p class="pj-muted">{t('admin.orgs.empty')}</p>
+          <div>
+            <a class="pj-btn pj-btn--primary" href="/admin/organizations#org-new">
+              <Icon name="plus" />
+              {t('admin.orgs.new')}
+            </a>
+          </div>
+        </section>
+      ) : (
+        <InviteForm outcome={outcome} values={values} organizations={activeOrgs} />
+      )
+    }
+
+    <section aria-labelledby="inv-list" class="pj-stack">
+      <div class="pj-row" style="justify-content: space-between">
+        <h2 id="inv-list" class="pj-h3">{t('admin.invitations.title')}</h2>
+        <form method="get" class="pj-row">
+          <label class="pj-sr-only" for="org-filter">{t('inviteForm.organization')}</label>
+          <select class="pj-select" id="org-filter" name="org" style="width: auto" data-autosubmit>
+            <option value="">{t('admin.audit.all')}</option>
+            {
+              organizations.map((o) => (
+                <option value={o.id} selected={orgId === o.id}>
+                  {o.name}
+                </option>
+              ))
+            }
+          </select>
+          <noscript><button class="pj-btn" type="submit">{t('common.search')}</button></noscript>
+        </form>
+      </div>
+      {
+        invitations.length === 0 ? (
+          <p class="pj-muted">{t('admin.invitations.empty')}</p>
+        ) : (
+          <ul class="pj-card pj-card--flush pj-list pj-list--divided">
+            {invitations.map((i) => {
+              const state = i.status === 'pending' && i.expired ? 'expired' : i.status;
+              return (
+                <li class="pj-row-link pj-invite-row" style="cursor: default">
+                  <Icon name="mail" />
+                  <div>
+                    <b class="pj-truncate">
+                      {i.display_name} · {i.email}
+                    </b>
+                    <span class="pj-subtle pj-truncate">
+                      {i.organization_name} · {t.dyn(`taxonomy.orgRole.${i.role}`)} · {t('inviteForm.expires', { date: formatDate(i.expires_at, locale) })}
+                    </span>
+                  </div>
+                  <span class:list={['pj-badge', state === 'accepted' ? 'pj-badge--active' : state === 'pending' ? 'pj-badge--pending' : 'pj-badge--neutral']}>
+                    {t.dyn(`taxonomy.invitationStatus.${state}`)}
+                  </span>
+                  {(state === 'pending' || state === 'expired') && (
+                    <form method="post" class="pj-row" style="--pj-row-gap: var(--pj-space-1)">
+                      <input type="hidden" name="id" value={i.id} />
+                      <button class="pj-btn pj-btn--sm" type="submit" name="intent" value="resend">
+                        {t('inviteForm.resend')}
+                      </button>
+                      {state === 'pending' && (
+                        <button class="pj-btn pj-btn--sm pj-btn--ghost" type="submit" name="intent" value="revoke">
+                          {t('inviteForm.revoke')}
+                        </button>
+                      )}
+                    </form>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )
+      }
+    </section>
+  </div>
+</AdminLayout>

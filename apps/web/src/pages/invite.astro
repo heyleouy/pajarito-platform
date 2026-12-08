@@ -1,0 +1,208 @@
+---
+/**
+ * Accept an emailed invitation: confirm your name, set a password, done. Organization, role and
+ * visible category come from the invitation. The token is checked by the database; the auth user
+ * is created server-side with the service role and deleted again if completing the invitation fails.
+ */
+import { z } from 'zod';
+import PublicLayout from '../layouts/PublicLayout.astro';
+import Icon from '../components/Icon.astro';
+import FormError from '../components/FormError.astro';
+import { containsContactInfo, fieldErrors, formatDate, toErrorCode, type OrganizationKind, type OrgRole } from '@pajarito/domain';
+import type { TKey } from '@pajarito/domain/i18n';
+import { clientIp, formObject, readForm, setFlash, throttle } from '../lib/http';
+import { passwordSchema } from '../lib/password';
+import { createServiceClient } from '../lib/supabase';
+
+interface Preview {
+  email: string;
+  display_name: string;
+  role: OrgRole;
+  organization_name: string;
+  organization_kind: OrganizationKind;
+  expires_at: string;
+}
+
+const { t, supabase, locale, viewer } = Astro.locals;
+if (viewer?.status === 'active') return Astro.redirect('/app', 303);
+
+const schema = z
+  .object({
+    token: z.string().min(8).max(128),
+    display_name: z
+      .string()
+      .trim()
+      .min(2, 'too_short')
+      .max(80)
+      .refine((v) => !containsContactInfo(v), 'contact_info_detected'),
+    password: passwordSchema,
+    password_confirm: z.string(),
+    terms: z.literal('on', 'required'),
+  })
+  .refine((d) => d.password === d.password_confirm, { path: ['password_confirm'], message: 'password_mismatch' });
+
+let token = Astro.url.searchParams.get('token') ?? '';
+let values: Record<string, string> = {};
+let errors: Record<string, string> = {};
+let formError: string | null = null;
+
+async function preview(tok: string): Promise<Preview | null> {
+  if (!tok) return null;
+  const { data } = await supabase.rpc('invitation_preview', { p_token: tok });
+  return (data as Preview | null) ?? null;
+}
+
+if (Astro.request.method === 'POST') {
+  values = formObject(await readForm(Astro.request));
+  token = values.token ?? '';
+  if (!throttle(`invite:${clientIp(Astro.request, Astro.clientAddress)}`, 10, 15 * 60_000)) {
+    formError = 'rate_limited';
+  } else {
+    const parsed = schema.safeParse(values);
+    const inv = parsed.success ? await preview(parsed.data.token) : null;
+    if (!parsed.success) {
+      errors = fieldErrors(parsed.error);
+      if (errors.password) errors.password = 'weak_password';
+    } else if (!inv) {
+      formError = 'invitation_invalid';
+    } else {
+      const admin = createServiceClient();
+      const created = await admin.auth.admin.createUser({ email: inv.email, password: parsed.data.password, email_confirm: true });
+      if (created.error || !created.data.user) {
+        const msg = created.error?.message ?? '';
+        formError = /already|registered|exists/i.test(msg) ? 'already_registered' : /password/i.test(msg) ? 'weak_password' : 'unknown';
+      } else {
+        const uid = created.data.user.id;
+        const { error } = await admin.rpc('complete_invitation', {
+          p_token: parsed.data.token,
+          p_user_id: uid,
+          p_display_name: parsed.data.display_name,
+          p_locale: locale,
+        });
+        if (error) {
+          await admin.auth.admin.deleteUser(uid);
+          formError = toErrorCode(error);
+        } else {
+          await supabase.auth.signInWithPassword({ email: inv.email, password: parsed.data.password });
+          setFlash(Astro.cookies, { type: 'success', key: 'invite.accepted' });
+          return Astro.redirect('/app', 303);
+        }
+      }
+    }
+  }
+  Astro.response.status = formError === 'rate_limited' ? 429 : 422;
+}
+
+const invitation = await preview(token);
+Astro.response.headers.set('Cache-Control', 'no-store');
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+const field = (name: string) => ({
+  id: name,
+  name,
+  'aria-invalid': errors[name] ? ('true' as const) : undefined,
+  'aria-describedby': errors[name] ? `${name}-error` : undefined,
+});
+---
+
+<PublicLayout title={t('invite.acceptTitle')}>
+  <div class="pj-auth-card">
+    {
+      !invitation ? (
+        <div class="pj-state pj-state--permission">
+          <Icon name="ticket" />
+          <h1 class="pj-h2">{t('invite.invalidTitle')}</h1>
+          <p>{t('invite.invalidBody')}</p>
+          <a class="pj-btn" href="/login">
+            {t('auth.backToLogin')}
+          </a>
+        </div>
+      ) : (
+        <>
+          <header>
+            <h1>{t('invite.acceptTitle')}</h1>
+            <p class="pj-muted">{t('invite.acceptLead', { organization: invitation.organization_name, role: t.dyn(`taxonomy.orgRole.${invitation.role}`) })}</p>
+          </header>
+          <dl class="pj-dl">
+            <dt>{t('inviteForm.organization')}</dt>
+            <dd>
+              {invitation.organization_name} · {t.dyn(`taxonomy.organizationKind.${invitation.organization_kind}`)}
+            </dd>
+            <dt>{t('auth.email')}</dt>
+            <dd>{invitation.email}</dd>
+            <dt>{t('admin.invitations.expires')}</dt>
+            <dd>{formatDate(invitation.expires_at, locale)}</dd>
+          </dl>
+          {formError && (
+            <div class="pj-notice pj-notice--danger" role="alert">
+              <Icon name="circle-alert" />
+              <span>{t(`errors.codes.${formError}` as TKey)}</span>
+            </div>
+          )}
+          <form method="post" class="pj-stack" novalidate>
+            <input type="hidden" name="token" value={token} />
+            <input type="email" name="username" autocomplete="username" value={invitation.email} hidden readonly />
+            <div class="pj-field">
+              <label class="pj-label" for="display_name">
+                {t('invite.displayName')}
+              </label>
+              <input
+                class="pj-input"
+                {...field('display_name')}
+                required
+                maxlength="80"
+                autocomplete="name"
+                value={values.display_name ?? invitation.display_name}
+              />
+              <FormError id="display_name-error" code={errors.display_name} />
+            </div>
+            <div class="pj-field">
+              <label class="pj-label" for="password">
+                {t('invite.password')}
+              </label>
+              <input
+                class="pj-input"
+                {...field('password')}
+                type="password"
+                required
+                autocomplete="new-password"
+                aria-describedby={errors.password ? 'password-error' : 'password-hint'}
+              />
+              <p class="pj-hint" id="password-hint">
+                {t('auth.passwordHint')}
+              </p>
+              <FormError id="password-error" code={errors.password} />
+            </div>
+            <div class="pj-field">
+              <label class="pj-label" for="password_confirm">
+                {t('invite.passwordConfirm')}
+              </label>
+              <input class="pj-input" {...field('password_confirm')} type="password" required autocomplete="new-password" />
+              {errors.password_confirm && (
+                <p class="pj-error-text" id="password_confirm-error">
+                  <Icon name="circle-alert" size={14} />
+                  {t('invite.passwordMismatch')}
+                </p>
+              )}
+            </div>
+            <div class="pj-field">
+              <label class="pj-check">
+                <input
+                  type="checkbox"
+                  name="terms"
+                  required
+                  aria-invalid={errors.terms ? 'true' : undefined}
+                  aria-describedby={errors.terms ? 'terms-error' : undefined}
+                />
+                <span>{t('invite.acceptTerms')}</span>
+              </label>
+              <FormError id="terms-error" code={errors.terms} />
+            </div>
+            <button class="pj-btn pj-btn--primary pj-btn--block" type="submit">
+              {t('invite.acceptSubmit')}
+            </button>
+          </form>
+        </>
+      )
+    }
+  </div>
+</PublicLayout>
