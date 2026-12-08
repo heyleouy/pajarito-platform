@@ -44,7 +44,7 @@ Sign in as **B**.
 
 1. Open **Explorar** (`/app/discover`).
 2. Search `Parque Miramar`, or apply filters: neighborhood Parque Miramar, type Apartamento, 2 bedrooms, Residencia, max 300000, period **Últimas 24 horas**.
-3. Show the result count, active filter chips and sorting. At ≥ 1280 px, clicking a card opens the preview pane; on mobile, filters open as a bottom sheet.
+3. Show the result count, active filter chips and sorting. At ≥ 768 px, clicking a card opens the detail drawer; on mobile, filters open as a bottom sheet.
 4. Switch the scope tab to **Históricos** to show closed demands are searchable but marked as historical, then back to **Activos**.
 5. Open A's new demand (match the reference from Part 1). Confirm that A's name and phone do not appear anywhere.
 6. Write: `Tengo un apartamento de 2 dormitorios en Parque Miramar, listo para entregar, con terraza.` Click **Enviar propuesta**.

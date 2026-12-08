@@ -792,8 +792,9 @@ main:focus {
   text-align: center;
 }
 
-/* "Back to …" link above admin detail pages: icon and label on one line. */
-.pj-back {
+/* "Back to …" link above admin detail pages: icon and label on one line.
+   Not .pj-back: that is the shell's phone-only back button. */
+.pj-backlink {
   display: inline-flex;
   align-items: center;
   gap: var(--pj-space-1);
