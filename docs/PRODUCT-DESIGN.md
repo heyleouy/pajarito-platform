@@ -39,7 +39,7 @@ How the design brief (`prompts/02-PRODUCT-DESIGN.md`) is realised in the web MVP
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Landing `/`              | Positioning, four-step explanation, privacy statement, login and invitation entry                                                                       |
 | Home `/app`              | Greeting, four workspace counters, pending actions, marketplace pulse (active and last-24 h demands), recent activity                                   |
-| Discover `/app/discover` | Search bar, scope tabs (active/historical/all), filters pane (desktop) or bottom sheet (mobile/tablet), chips, sort, results, preview pane at ≥ 1280 px |
+| Discover `/app/discover` | Search bar, scope tabs (active/historical/all), filters pane (desktop) or bottom sheet (mobile/tablet), chips, sort, results, detail drawer at ≥ 768 px |
 | Demand detail            | Facts grid, budget hero, requirements, anonymous publisher block; owner tools or proposal form or "already sent"                                        |
 | Publish                  | Sectioned form → review card exactly as others will see it → publish or save draft                                                                      |
 | Proposal detail          | Stepper, next-step notice, comment 1 and comment 2 as labelled blocks, acceptance status for "you" and "them", privacy notice, confirm dialogs          |

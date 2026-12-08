@@ -40,7 +40,7 @@ pajarito-platform/
 | PostgreSQL (`supabase/migrations`) | **Authoritative.** Constraints, RLS, SECURITY DEFINER RPCs for every write and every cross-party read, audit, notifications | Enforces everything                 |
 | `packages/domain`                  | Parses untrusted input at the boundary (Zod), mirrors enums and the state machine for rendering, formats, translates        | Advisory; the database re-validates |
 | `apps/web`                         | Renders pages, gates routes, maps error codes to messages                                                                   | Never the only check                |
-| Browser scripts                    | Optional enhancement (dialogs, preview pane, autosave, live privacy hints)                                                  | Untrusted                           |
+| Browser scripts                    | Optional enhancement (dialogs, detail drawer, autosave, live privacy hints)                                                 | Untrusted                           |
 
 Key properties of the database layer:
 
