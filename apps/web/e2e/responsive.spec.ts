@@ -27,8 +27,8 @@ for (const c of CASES) {
       await expect(bottom).toBeHidden();
       await expect(sidebar).toBeVisible();
       const w = await sidebar.evaluate((el) => el.getBoundingClientRect().width);
-      // sidebar 248px · compact sidebar 216px · rail 76px (tokens.layout)
-      if (c.nav === 'sidebar') expect(w).toBeGreaterThan(240);
+      // Quiet Data: sidebar 224px · compact sidebar 200px · rail 72px (tokens.layout, shell.css)
+      if (c.nav === 'sidebar') expect(w).toBeGreaterThan(210);
       else if (c.nav === 'compact') {
         expect(w).toBeGreaterThan(180);
         expect(w).toBeLessThan(240);
