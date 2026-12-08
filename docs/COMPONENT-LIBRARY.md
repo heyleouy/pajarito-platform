@@ -29,7 +29,7 @@ App-specific compositions live in `apps/web/src/styles/app.css` (tokens only).
 | Loading       | `pj-skeleton`                                                                                                                                                                               | Shimmer; static under reduced motion                          |
 | Accessibility | `pj-sr-only`                                                                                                                                                                                |                                                               |
 
-Defined but **not used** by app pages: `pj-switch`, `pj-drawer`, `pj-skeleton`, `pj-display`. They exist for the showcase and future screens.
+Defined but **not used** by app pages: `pj-switch`, `pj-skeleton`, `pj-display`. They exist for the showcase and future screens.
 
 ## Astro components (`apps/web/src/components`)
 
@@ -74,7 +74,7 @@ Layouts: `BaseLayout` (document, fonts, theme attribute, skip link), `PublicLayo
 | Avatars                             | `pj-avatar`                                                                   |
 | Navigation                          | Shell classes in `AppLayout`                                                  |
 | Dialogs                             | `ConfirmDialog`, `pj-dialog`                                                  |
-| Drawers                             | CSS only, unused                                                              |
+| Drawers                             | `pj-drawer` on the Discover detail dialog                                     |
 | Bottom sheets                       | `pj-sheet` (Discover filters)                                                 |
 | Toasts                              | `Toast`                                                                       |
 | Notifications                       | `pj-notification` rows                                                        |

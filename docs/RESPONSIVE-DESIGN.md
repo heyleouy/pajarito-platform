@@ -8,12 +8,12 @@ From the brief: 320, 390, 430, 768, 1024, 1280, 1440, 1920 px. `apps/web/e2e/res
 
 ## Layout by range
 
-| Range     | Shell                                    | Content padding                            | Discover                                                                                   | Detail pages (`.pj-two-col`) |
-| --------- | ---------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------ | ---------------------------- |
-| ≥ 1280    | Sidebar 248 px                           | 32 px                                      | Filters pane (264 px, sticky) + results + preview pane (sticky). Content max width 1440 px | Two columns                  |
-| 1024–1279 | Compact sidebar 216 px                   | 32 px                                      | Filters pane + results; preview pane hidden (cards navigate)                               | Two columns                  |
-| 768–1023  | Rail 76 px, icon-only                    | 24 px                                      | Results only; **Filters** button opens the sheet dialog                                    | One column                   |
-| < 768     | Top bar + bottom nav (64 px + safe area) | 16 px sides, bottom padding clears the nav | Results only; Filters button opens a bottom sheet                                          | One column                   |
+| Range     | Shell                                    | Content padding                            | Discover                                                                                         | Detail pages (`.pj-two-col`) |
+| --------- | ---------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------ | ---------------------------- |
+| ≥ 1280    | Sidebar 248 px                           | 32 px                                      | Filters pane (264 px, sticky) + results; cards open the detail drawer. Content max width 1440 px | Two columns                  |
+| 1024–1279 | Compact sidebar 216 px                   | 32 px                                      | Filters pane + results; cards open the detail drawer                                             | Two columns                  |
+| 768–1023  | Rail 76 px, icon-only                    | 24 px                                      | Results only; **Filters** button opens the sheet dialog; cards open the detail drawer            | One column                   |
+| < 768     | Top bar + bottom nav (64 px + safe area) | 16 px sides, bottom padding clears the nav | Results only; Filters button opens a bottom sheet                                                | One column                   |
 
 Default content width is 1200 px (`layout.content`); Discover and admin pages use the wide variant (1440 px).
 
@@ -38,7 +38,7 @@ Default content width is 1200 px (`layout.content`); Discover and admin pages us
 
 ## Desktop specifics (≥ 1280 px)
 
-- Discover master–detail: clicking a card title loads `/app/demands/:id?fragment=1` into the preview pane and updates `?selected=` with `history.replaceState`. Modifier-clicks and middle-clicks open the full page as normal.
+- Discover master–detail: clicking a card title loads `/app/demands/:id?fragment=1` into the detail drawer and updates `?selected=` with `history.replaceState`. Modifier-clicks and middle-clicks open the full page as normal.
 - Persistent filters pane; selections submit as a GET form.
 
 ## Other breakpoints in `app.css`
