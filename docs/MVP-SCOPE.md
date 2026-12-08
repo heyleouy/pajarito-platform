@@ -4,20 +4,20 @@ The MVP proves one loop: **publish demand → discover → private proposal → 
 
 ## In scope (implemented)
 
-| Area           | Included                                                                                                                             |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Access         | Emailed invitations, login with password or emailed code, logout, password recovery, suspension                                      |
-| Profile        | Display name, category, headline, city, organization, private contact (email / phone / WhatsApp), language, appearance               |
-| Demands        | Purchase demands only. Create with review step, drafts, edit (draft/active), publish, close, archive, own history, report            |
-| Discovery      | Keyword + `REQ-####` search, filters, historical scope, date periods, sorting, pagination, desktop preview pane, mobile filter sheet |
-| Interaction    | One proposal message, one response message, mutual acceptance, decline, withdraw                                                     |
-| Connection     | Match + contact exchange, connections list, audited disclosure                                                                       |
-| Notifications  | In-app only, unread count, mark as read                                                                                              |
-| Organizations  | Roles org admin, agent, sales executive. Org admins manage their team and invitations in `/app/team`                                 |
-| Administration | Organizations, invitations, users (organization, role, super admin), suspension, reports, moderation, audit log, pilot metrics       |
-| Locales        | es-UY (default), en-US, pt-BR, zh-CN                                                                                                 |
-| Themes         | Dark (default reference), light, system                                                                                              |
-| Seed data      | Super admin from `.env` (`supabase/seed.sql`); fictional test fixtures and an optional generated demo (`supabase/fixtures/`)         |
+| Area           | Included                                                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Access         | Emailed invitations, login with password or emailed code, logout, password recovery, suspension                                                  |
+| Profile        | Display name, category, headline, city, organization, private contact (email / phone / WhatsApp), language, appearance                           |
+| Demands        | Purchase demands only. Create with review step, drafts, edit (draft/active), publish, close, archive, own history, report                        |
+| Discovery      | Keyword + `REQ-####` search, filters, historical scope, date periods, sorting, pagination, desktop and tablet detail drawer, mobile filter sheet |
+| Interaction    | One proposal message, one response message, mutual acceptance, decline, withdraw                                                                 |
+| Connection     | Match + contact exchange, connections list, audited disclosure                                                                                   |
+| Notifications  | In-app only, unread count, mark as read                                                                                                          |
+| Organizations  | Roles org admin, agent, sales executive. Org admins manage their team and invitations in `/app/team`                                             |
+| Administration | Organizations, invitations, users (organization, role, super admin), suspension, reports, moderation, audit log, pilot metrics                   |
+| Locales        | es-UY (default), en-US, pt-BR, zh-CN                                                                                                             |
+| Themes         | Dark (default reference), light, system                                                                                                          |
+| Seed data      | Super admin from `.env` (`supabase/seed.sql`); fictional test fixtures and an optional generated demo (`supabase/fixtures/`)                     |
 
 ## Out of scope (not built)
 
