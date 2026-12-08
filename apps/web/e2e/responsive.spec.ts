@@ -5,7 +5,7 @@ const CASES = [
   { width: 320, nav: 'bottom' },
   { width: 390, nav: 'bottom' },
   { width: 768, nav: 'rail' },
-  { width: 1024, nav: 'compact' },
+  { width: 1024, nav: 'sidebar' },
   { width: 1280, nav: 'sidebar' },
   { width: 1920, nav: 'sidebar' },
 ] as const;
@@ -27,11 +27,10 @@ for (const c of CASES) {
       await expect(bottom).toBeHidden();
       await expect(sidebar).toBeVisible();
       const w = await sidebar.evaluate((el) => el.getBoundingClientRect().width);
-      // sidebar 248px · compact sidebar 216px · rail 76px (tokens.layout)
-      if (c.nav === 'sidebar') expect(w).toBeGreaterThan(240);
-      else if (c.nav === 'compact') {
-        expect(w).toBeGreaterThan(180);
-        expect(w).toBeLessThan(240);
+      // Quiet Data: one 172px labelled sidebar from 1024px, an icon rail (76px) below (tokens.layout).
+      if (c.nav === 'sidebar') {
+        expect(w).toBeGreaterThan(160);
+        await expect(sidebar.locator('.pj-nav__label').first()).toBeVisible();
       } else expect(w).toBeLessThan(120);
     }
     await context.close();
@@ -75,10 +74,14 @@ for (const width of [1024, 1440]) {
   });
 }
 
-test('filter panel content stays inside the panel', async ({ browser }) => {
+test('filters sheet content stays inside the sheet', async ({ browser }) => {
   const { page, context } = await pageAs(browser, 'b', { viewport: { width: 1280, height: 900 } });
   await page.goto('/app/discover');
-  const overflow = await page.locator('.pj-filters-pane').evaluate((pane) => {
+  // Quiet Data: filters live in the Filters sheet at every width; the results table takes the full column.
+  await page.getByRole('link', { name: /Filtros/ }).click();
+  const panel = page.locator('#filters-sheet');
+  await expect(panel).toBeVisible();
+  const overflow = await panel.evaluate((pane) => {
     const right = pane.getBoundingClientRect().right;
     return Math.max(0, ...[...pane.querySelectorAll('*')].map((el) => el.getBoundingClientRect().right - right));
   });
