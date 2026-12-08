@@ -32,11 +32,11 @@ const nav: { href: string; label: TKey; match: RegExp }[] = [
   { href: '/app/my-demands', label: 'nav.myDemands', match: /^\/app\/(my-demands|demands\/new)/ },
   { href: '/app/proposals', label: 'nav.proposals', match: /^\/app\/proposals/ },
   { href: '/app/connections', label: 'nav.connections', match: /^\/app\/connections/ },
+  ...(viewer?.orgRole === 'org_admin' ? [{ href: '/app/team', label: 'nav.team' as TKey, match: /^\/app\/team/ }] : []),
 ];
 const menu: { href: string; label: TKey; icon: IconName }[] = [
   { href: '/app', label: 'nav.home', icon: 'house' },
   { href: '/app/profile', label: 'nav.account', icon: 'user' },
-  ...(viewer?.orgRole === 'org_admin' ? [{ href: '/app/team', label: 'nav.team' as TKey, icon: 'users' as IconName }] : []),
   ...(viewer?.isAdmin ? [{ href: '/admin', label: 'nav.admin' as TKey, icon: 'shield-user' as IconName }] : []),
 ];
 const mobileNav: { href: string; label: TKey; icon: IconName; match: RegExp; publish?: boolean }[] = [

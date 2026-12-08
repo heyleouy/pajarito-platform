@@ -26,13 +26,14 @@ for (const c of CASES) {
     } else {
       await expect(bottom).toBeHidden();
       await expect(sidebar).toBeVisible();
-      const w = await sidebar.evaluate((el) => el.getBoundingClientRect().width);
-      // sidebar 248px · compact sidebar 216px · rail 76px (tokens.layout)
-      if (c.nav === 'sidebar') expect(w).toBeGreaterThan(240);
-      else if (c.nav === 'compact') {
-        expect(w).toBeGreaterThan(180);
-        expect(w).toBeLessThan(240);
-      } else expect(w).toBeLessThan(120);
+      // Fluid Command has no rail or compact sidebar: one top capsule at every width from 768px.
+      // Check its intent instead: the capsule and every destination in it are visible inside the viewport.
+      const box = await sidebar.evaluate((el) => el.getBoundingClientRect().toJSON());
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(c.width);
+      const links = sidebar.locator('.pj-nav__link');
+      expect(await links.count()).toBeGreaterThanOrEqual(4);
+      for (const link of await links.all()) await expect(link).toBeInViewport({ ratio: 1 });
     }
     await context.close();
   });
