@@ -26,13 +26,15 @@ for (const c of CASES) {
     } else {
       await expect(bottom).toBeHidden();
       await expect(sidebar).toBeVisible();
+      await expect(sidebar.getByRole('link').first()).toBeVisible();
       const w = await sidebar.evaluate((el) => el.getBoundingClientRect().width);
-      // sidebar 248px · compact sidebar 216px · rail 76px (tokens.layout)
-      if (c.nav === 'sidebar') expect(w).toBeGreaterThan(240);
-      else if (c.nav === 'compact') {
+      // Labelled sidebar (full or compact) vs icon rail. Exact widths belong to each concept
+      // (this one floats a 208px sidebar at every desktop width).
+      if (c.nav === 'rail') expect(w).toBeLessThan(120);
+      else {
         expect(w).toBeGreaterThan(180);
-        expect(w).toBeLessThan(240);
-      } else expect(w).toBeLessThan(120);
+        if (c.nav === 'compact') expect(w).toBeLessThan(240);
+      }
     }
     await context.close();
   });
@@ -61,11 +63,13 @@ for (const width of [1024, 1440]) {
     await expect(drawer).toBeVisible();
     await expect(page).toHaveURL(/selected=/);
     await expect(drawer.locator('h3').first()).toHaveText(title);
-    // Drawer is anchored to the right edge and its content never scrolls sideways.
+    // Drawer is anchored to the right edge (flush, or inset up to 24px when it floats), fully
+    // inside the viewport, and its content never scrolls sideways.
     // (polls past the slide-in animation)
-    await expect
-      .poll(async () => Math.round(((await drawer.boundingBox()) ?? { x: 0, width: 0 }).x + ((await drawer.boundingBox()) ?? { width: 0 }).width))
-      .toBe(width);
+    const box = async () => (await drawer.boundingBox()) ?? { x: 0, width: 0 };
+    await expect.poll(async () => width - Math.round((await box()).x + (await box()).width)).toBeGreaterThanOrEqual(0);
+    expect(width - Math.round((await box()).x + (await box()).width)).toBeLessThanOrEqual(24);
+    expect((await box()).x).toBeGreaterThanOrEqual(0);
     const body = drawer.locator('[data-drawer-body]');
     expect(await body.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
     await page.keyboard.press('Escape');

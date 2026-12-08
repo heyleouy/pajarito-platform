@@ -841,8 +841,9 @@ main:focus {
 }
 
 /* ---------- Pacific Native: new-demand wizard (steps over one form) ----------
-   Without JS every step is visible and the single submit button works. With JS (scripts/wizard.ts)
-   the form gets [data-wizard-active] and shows one .pj-form-section[data-step] at a time. */
+   Every step stays visible, so the form can be filled in any order and works without JS. With JS
+   (scripts/wizard.ts) the form gets [data-wizard-active]: the progress bar, Back/Next between steps,
+   and an accent rail on the current .pj-form-section[data-step]. */
 .pj-wizard-progress {
   display: none;
   grid-template-columns: repeat(5, 1fr);
@@ -864,17 +865,20 @@ main:focus {
 [data-wizard-active] .pj-wizard-progress {
   display: grid;
 }
-[data-wizard-active] .pj-form-section[hidden] {
-  display: none;
+[data-wizard-active] .pj-form-section[data-step] {
+  padding-inline-start: var(--pj-space-4);
+  border-inline-start: 3px solid transparent;
+  border-radius: 0;
+  transition: border-color var(--pj-motion-base);
+}
+[data-wizard-active] .pj-form-section[data-current] {
+  border-inline-start-color: var(--pj-accent);
 }
 .pj-wizard-controls {
   display: none;
 }
 [data-wizard-active] .pj-wizard-controls {
   display: contents;
-}
-[data-wizard-active] [data-wizard-submit][hidden] {
-  display: none;
 }
 .pj-form-edit .pj-form-section {
   background: transparent;
@@ -883,10 +887,6 @@ main:focus {
 }
 .pj-form-edit .pj-form-section + .pj-form-section {
   margin-top: var(--pj-space-8);
-}
-[data-wizard-active] .pj-form-edit .pj-form-section + .pj-form-section,
-[data-wizard-active].pj-form-edit .pj-form-section + .pj-form-section {
-  margin-top: 0;
 }
 .pj-form-edit .pj-form-section h2 {
   font-size: var(--pj-text-xl);
