@@ -145,13 +145,26 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
     </div>
 
     <nav class="pj-bottom-nav" aria-label={t('common.primaryNav')}>
+      <div class="pj-bottom-nav__pill">
+        {
+          mobileNav
+            .filter((item) => !item.publish)
+            .map((item) => (
+              <a href={item.href} aria-current={current(item.match)}>
+                <Icon name={item.icon} />
+                <span>{t(item.label)}</span>
+              </a>
+            ))
+        }
+      </div>
       {
-        mobileNav.map((item) => (
-          <a href={item.href} aria-current={current(item.match)} class:list={{ 'pj-bottom-nav__publish': item.publish }}>
-            <Icon name={item.icon} />
-            <span>{t(item.label)}</span>
-          </a>
-        ))
+        mobileNav
+          .filter((item) => item.publish)
+          .map((item) => (
+            <a class="pj-bottom-nav__publish" href={item.href} aria-current={current(item.match)} aria-label={t(item.label)}>
+              <Icon name={item.icon} />
+            </a>
+          ))
       }
     </nav>
   </div>

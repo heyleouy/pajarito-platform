@@ -47,7 +47,19 @@
 }
 
 .pj-sidebar__cta {
-  margin-bottom: var(--pj-space-2);
+  margin-bottom: var(--pj-space-1);
+  min-height: 40px;
+  padding: 0 var(--pj-space-3);
+  font-size: var(--pj-text-sm);
+  min-width: 0;
+}
+.pj-sidebar__foot {
+  min-width: 0;
+}
+@media (min-width: 768px) {
+  .pj-topbar .pj-topbar__brand {
+    display: none;
+  }
 }
 .pj-nav__button {
   width: 100%;
@@ -97,7 +109,7 @@ main:focus {
 }
 @media (max-width: 1023px) {
   .pj-sidebar__cta {
-    width: 56px;
+    width: 52px;
     padding: 0;
   }
   .pj-sidebar__cta .pj-nav__label {
@@ -130,7 +142,6 @@ main:focus {
 }
 .pj-public__foot {
   padding: var(--pj-space-6) clamp(var(--pj-space-4), 5vw, var(--pj-space-12));
-  border-top: 1px solid var(--pj-border);
   color: var(--pj-text-subtle);
   font-size: var(--pj-text-sm);
   display: flex;
@@ -378,11 +389,9 @@ main:focus {
   gap: var(--pj-space-5);
 }
 .pj-filter-form .pj-fieldset legend {
-  font-size: var(--pj-text-xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--pj-text-sm);
   color: var(--pj-text-subtle);
-  font-weight: var(--pj-weight-semibold);
+  font-weight: var(--pj-weight-medium);
 }
 .pj-filter-form .pj-segmented {
   gap: 6px;
@@ -429,7 +438,13 @@ main:focus {
 }
 .pj-discover-results {
   display: grid;
-  gap: var(--pj-space-3);
+  gap: var(--pj-space-6);
+}
+.pj-discover-group {
+  display: grid;
+}
+.pj-search .pj-input {
+  border-radius: var(--pj-radius-pill);
 }
 .pj-discover-results[aria-busy='true'] {
   opacity: 0.6;
@@ -454,9 +469,8 @@ main:focus {
 }
 .pj-facts > div {
   padding: var(--pj-space-3) var(--pj-space-4);
-  border: 1px solid var(--pj-border);
-  border-radius: var(--pj-radius-sm);
-  background: var(--pj-surface-sunken);
+  border-radius: var(--pj-radius-md);
+  background: var(--pj-surface-raised);
   display: grid;
   gap: 2px;
 }
@@ -553,12 +567,10 @@ main:focus {
   gap: var(--pj-space-3);
   align-items: flex-start;
   padding: var(--pj-space-4);
-  border-radius: var(--pj-radius-sm);
-  border: 1px solid var(--pj-border);
-  background: var(--pj-surface-sunken);
+  border-radius: var(--pj-radius-md);
+  background: var(--pj-surface-raised);
 }
 .pj-turn--me {
-  border-color: color-mix(in srgb, var(--pj-accent) 50%, var(--pj-border));
   background: var(--pj-surface-accent);
 }
 .pj-turn svg {
@@ -575,8 +587,8 @@ main:focus {
   align-items: center;
   gap: var(--pj-space-3);
   padding: var(--pj-space-3) var(--pj-space-4);
-  border: 1px solid var(--pj-border);
-  border-radius: var(--pj-radius-sm);
+  border-radius: var(--pj-radius-md);
+  background: var(--pj-surface-raised);
   flex-wrap: wrap;
 }
 .pj-contact > svg {
@@ -826,4 +838,70 @@ main:focus {
 .pj-audit-code {
   font-size: var(--pj-text-xs);
   white-space: nowrap;
+}
+
+/* ---------- Pacific Native: new-demand wizard (steps over one form) ----------
+   Without JS every step is visible and the single submit button works. With JS (scripts/wizard.ts)
+   the form gets [data-wizard-active] and shows one .pj-form-section[data-step] at a time. */
+.pj-wizard-progress {
+  display: none;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-bottom: var(--pj-space-5);
+}
+.pj-wizard-progress--static {
+  display: grid;
+}
+.pj-wizard-progress span {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--pj-surface);
+  transition: background var(--pj-motion-base);
+}
+.pj-wizard-progress span[data-done] {
+  background: var(--pj-accent);
+}
+[data-wizard-active] .pj-wizard-progress {
+  display: grid;
+}
+[data-wizard-active] .pj-form-section[hidden] {
+  display: none;
+}
+.pj-wizard-controls {
+  display: none;
+}
+[data-wizard-active] .pj-wizard-controls {
+  display: contents;
+}
+[data-wizard-active] [data-wizard-submit][hidden] {
+  display: none;
+}
+.pj-form-edit .pj-form-section {
+  background: transparent;
+  padding: 0;
+  gap: var(--pj-space-4);
+}
+.pj-form-edit .pj-form-section + .pj-form-section {
+  margin-top: var(--pj-space-8);
+}
+[data-wizard-active] .pj-form-edit .pj-form-section + .pj-form-section,
+[data-wizard-active].pj-form-edit .pj-form-section + .pj-form-section {
+  margin-top: 0;
+}
+.pj-form-edit .pj-form-section h2 {
+  font-size: var(--pj-text-xl);
+  line-height: var(--pj-leading-xl);
+}
+.pj-form-edit {
+  max-width: 640px;
+  margin-inline: auto;
+}
+.pj-review {
+  max-width: 640px;
+  margin-inline: auto;
+}
+.pj-form-edit .pj-form-actions .pj-btn--primary,
+.pj-review .pj-form-actions .pj-btn--primary {
+  min-height: 48px;
+  min-width: 160px;
 }

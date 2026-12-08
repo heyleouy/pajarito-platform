@@ -57,6 +57,11 @@ const preview: DemandCard | null = review
 {
   review && preview ? (
     <form method="post" class="pj-review" novalidate>
+      <div class="pj-wizard-progress pj-wizard-progress--static" aria-hidden="true">
+        {[1, 2, 3, 4, 5].map(() => (
+          <span data-done />
+        ))}
+      </div>
       {fields.map((k) => (
         <input type="hidden" name={k} value={val(k)} />
       ))}
@@ -99,7 +104,7 @@ const preview: DemandCard | null = review
       </div>
     </form>
   ) : (
-    <form method="post" class="pj-form-edit" novalidate data-autosave={autosaveKey}>
+    <form method="post" class="pj-form-edit" novalidate data-autosave={autosaveKey} data-wizard>
       {idempotencyKey && <input type="hidden" name="idempotency_key" value={idempotencyKey} />}
       <div class="pj-notice" hidden data-autosave-restored>
         <>
@@ -111,11 +116,17 @@ const preview: DemandCard | null = review
         </button>
       </div>
 
-      <section class="pj-card pj-form-section" aria-labelledby="s-property">
+      <div class="pj-wizard-progress" aria-hidden="true" data-wizard-progress>
+        {[1, 2, 3, 4, 5].map(() => (
+          <span />
+        ))}
+      </div>
+
+      <section class="pj-card pj-form-section" aria-labelledby="s-property" data-step="1">
         <h2 id="s-property">{t('demand.fields.propertyType')}</h2>
         <fieldset class="pj-fieldset" aria-describedby={desc('property_type')}>
           <legend class="pj-sr-only">{t('demand.fields.propertyType')}</legend>
-          <div class="pj-segmented">
+          <div class="pj-segmented pj-segmented--tiles">
             {PROPERTY_TYPES.map((p) => (
               <label class="pj-choice">
                 <input type="radio" name="property_type" value={p} checked={val('property_type') === p} required />
@@ -128,9 +139,26 @@ const preview: DemandCard | null = review
         <p class="pj-hint">
           <Icon name="info" size={14} /> {t.dyn('taxonomy.operation.purchase')} · {t('demand.hints.rentalPending')}
         </p>
+        <fieldset class="pj-fieldset">
+          <legend class="pj-label">{t('demand.fields.bedrooms')}</legend>
+          <div class="pj-segmented">
+            <label class="pj-choice">
+              <>
+                <input type="radio" name="bedrooms_min" value="" checked={!val('bedrooms_min')} />
+                <span>{t('demand.anyBedrooms')}</span>
+              </>
+            </label>
+            {[0, 1, 2, 3, 4].map((b) => (
+              <label class="pj-choice">
+                <input type="radio" name="bedrooms_min" value={b} checked={val('bedrooms_min') === String(b)} />
+                <span>{b === 0 ? t('demand.studio') : b === 4 ? '4+' : b}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
       </section>
 
-      <section class="pj-card pj-form-section" aria-labelledby="s-location">
+      <section class="pj-card pj-form-section" aria-labelledby="s-location" data-step="2">
         <h2 id="s-location">{t('demand.fields.neighborhood')}</h2>
         <div class="pj-form-grid">
           <div class="pj-field">
@@ -177,7 +205,7 @@ const preview: DemandCard | null = review
         </div>
       </section>
 
-      <section class="pj-card pj-form-section" aria-labelledby="s-budget">
+      <section class="pj-card pj-form-section" aria-labelledby="s-budget" data-step="3">
         <h2 id="s-budget">{t('demand.fields.budget')}</h2>
         <div class="pj-form-grid">
           <div class="pj-field">
@@ -229,25 +257,8 @@ const preview: DemandCard | null = review
         </div>
       </section>
 
-      <section class="pj-card pj-form-section" aria-labelledby="s-features">
+      <section class="pj-card pj-form-section" aria-labelledby="s-features" data-step="4">
         <h2 id="s-features">{t('demand.facts')}</h2>
-        <fieldset class="pj-fieldset">
-          <legend class="pj-label">{t('demand.fields.bedrooms')}</legend>
-          <div class="pj-segmented">
-            <label class="pj-choice">
-              <>
-                <input type="radio" name="bedrooms_min" value="" checked={!val('bedrooms_min')} />
-                <span>{t('demand.anyBedrooms')}</span>
-              </>
-            </label>
-            {[0, 1, 2, 3, 4].map((b) => (
-              <label class="pj-choice">
-                <input type="radio" name="bedrooms_min" value={b} checked={val('bedrooms_min') === String(b)} />
-                <span>{b === 0 ? t('demand.studio') : b === 4 ? '4+' : b}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
         <fieldset class="pj-fieldset">
           <legend class="pj-label">
             {t('demand.fields.purpose')} <span class="pj-optional">({t('common.optional')})</span>
@@ -276,7 +287,7 @@ const preview: DemandCard | null = review
         </fieldset>
       </section>
 
-      <section class="pj-card pj-form-section" aria-labelledby="s-req">
+      <section class="pj-card pj-form-section" aria-labelledby="s-req" data-step="4">
         <h2 id="s-req">{t('demand.fields.requirements')}</h2>
         <div class="pj-notice pj-notice--privacy">
           <>
@@ -302,7 +313,17 @@ const preview: DemandCard | null = review
         <a class="pj-btn pj-btn--ghost" href={mode === 'create' ? '/app/my-demands' : Astro.url.pathname.replace(/\/edit$/, '')}>
           {t('common.cancel')}
         </a>
-        <button class="pj-btn pj-btn--primary" type="submit" name="intent" value="review">
+        <span class="pj-wizard-controls">
+          <button class="pj-btn" type="button" data-wizard-back hidden>
+            <Icon name="arrow-left" />
+            {t('common.back')}
+          </button>
+          <button class="pj-btn pj-btn--primary" type="button" data-wizard-next>
+            {t('common.next')}
+            <Icon name="arrow-right" />
+          </button>
+        </span>
+        <button class="pj-btn pj-btn--primary" type="submit" name="intent" value="review" data-wizard-submit>
           {t('demand.new.review')}
           <Icon name="arrow-right" />
         </button>
@@ -312,3 +333,4 @@ const preview: DemandCard | null = review
 }
 <script src="../scripts/privacy-fields.ts"></script>
 <script src="../scripts/autosave.ts"></script>
+<script src="../scripts/wizard.ts"></script>

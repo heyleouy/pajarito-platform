@@ -49,7 +49,7 @@ const rows = all.filter((d) => TABS[tab].includes(d.status));
         )}
       </State>
     ) : (
-      <div class="pj-card-list">
+      <div class="pj-group">
         {rows.map((d) => (
           <DemandCard demand={d} headingLevel={2} showPublisher={false} />
         ))}

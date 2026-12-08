@@ -43,6 +43,14 @@ if (selectedId && /^[0-9a-f-]{36}$/i.test(selectedId)) {
 }
 selected ??= null;
 
+// Grouped lists: results stay in server order; each neighborhood is one inset group, in order of first appearance.
+const groups: { name: string; items: Card[] }[] = [];
+for (const d of results) {
+  const g = groups.find((x) => x.name === d.neighborhood);
+  if (g) g.items.push(d);
+  else groups.push({ name: d.neighborhood, items: [d] });
+}
+
 const count = activeFilterCount(f);
 const chips: { label: string; href: string }[] = [];
 const without = (o: Partial<SearchFilters>) => `/app/discover${toQueryString(f, { ...o, page: 1 })}`;
@@ -184,8 +192,18 @@ if (f.period !== 'any') chips.push({ label: t(`discover.period.${f.period}`), hr
           </State>
         ) : (
           <div class="pj-discover-results" data-results>
-            {results.map((d) => (
-              <DemandCard demand={d} current={selected?.id === d.id} />
+            {groups.map((g) => (
+              <section class="pj-discover-group" aria-label={g.name}>
+                <div class="pj-group-head">
+                  <h3>{g.name}</h3>
+                  <span>{t('discover.resultsCount', { count: g.items.length })}</span>
+                </div>
+                <div class="pj-group">
+                  {g.items.map((d) => (
+                    <DemandCard demand={d} current={selected?.id === d.id} />
+                  ))}
+                </div>
+              </section>
             ))}
           </div>
         )
