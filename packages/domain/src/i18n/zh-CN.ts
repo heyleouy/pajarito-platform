@@ -350,6 +350,8 @@ const zh = {
     showResults: '查看结果',
     resultsCount: { zero: '没有结果', one: '{count} 条需求', other: '{count} 条需求' },
     scope: { active: '活跃', historical: '历史', all: '全部' },
+    groups: { today: '今天', yesterday: '昨天', week: '本周', earlier: '更早' },
+    detailEmpty: '选择一条需求以查看详情。',
     period: { any: '任意日期', '24h': '最近 24 小时', '48h': '最近 2 天', '7d': '最近 7 天', '30d': '最近 30 天', custom: '自定义范围' },
     sort: { recent: '最新发布', oldest: '最早发布', budget_desc: '预算从高到低', budget_asc: '预算从低到高', relevance: '相关度' },
     sortLabel: '排序方式',

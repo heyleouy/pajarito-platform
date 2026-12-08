@@ -41,6 +41,17 @@ export function formatRelative(value: string | Date, locale: Locale, now: Date =
   return formatDate(value, locale);
 }
 
+export type DayBucket = 'today' | 'yesterday' | 'week' | 'earlier';
+
+const montevideoDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Montevideo' });
+
+/** Which feed group a publication date belongs to, counted in calendar days in Montevideo. */
+export function dayBucket(value: string | Date | null | undefined, now: Date = new Date()): DayBucket {
+  if (!value) return 'earlier';
+  const days = Math.round((Date.parse(montevideoDay.format(now)) - Date.parse(montevideoDay.format(new Date(value)))) / 86_400_000);
+  return days <= 0 ? 'today' : days === 1 ? 'yesterday' : days < 7 ? 'week' : 'earlier';
+}
+
 export function demandRef(ref: number): string {
   return `REQ-${ref}`;
 }

@@ -363,6 +363,8 @@ const es = {
     showResults: 'Ver resultados',
     resultsCount: { zero: 'Sin resultados', one: '{count} pedido', other: '{count} pedidos' },
     scope: { active: 'Activos', historical: 'Históricos', all: 'Todos' },
+    groups: { today: 'Hoy', yesterday: 'Ayer', week: 'Esta semana', earlier: 'Antes' },
+    detailEmpty: 'Elegí un pedido para ver su detalle.',
     period: {
       any: 'Cualquier fecha',
       '24h': 'Últimas 24 horas',

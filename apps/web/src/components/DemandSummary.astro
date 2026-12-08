@@ -31,7 +31,7 @@ const facts = [
 ---
 
 <div class="pj-demand-hero">
-  <div class="pj-row pj-between">
+  <div class="pj-row pj-between pj-demand-hero__ref">
     <span class="pj-eyebrow pj-num"
       >{
         [d.ref ? demandRef(d.ref) : null, d.published_at ? t('demand.publishedAgo', { ago: formatRelative(d.published_at, locale) }) : null]
@@ -41,8 +41,16 @@ const facts = [
     >
     <StatusBadge kind="demand" status={d.status} />
   </div>
-  {headingLevel === 1 ? <h1 class="pj-h1">{title}</h1> : headingLevel === 2 ? <h2 class="pj-h2">{title}</h2> : <h3 class="pj-h2">{title}</h3>}
-  <div>
+  {
+    headingLevel === 1 ? (
+      <h1 class="pj-h1 pj-demand-hero__title">{title}</h1>
+    ) : headingLevel === 2 ? (
+      <h2 class="pj-h2 pj-demand-hero__title">{title}</h2>
+    ) : (
+      <h3 class="pj-h2 pj-demand-hero__title">{title}</h3>
+    )
+  }
+  <div class="pj-demand-hero__budgetbox">
     <span class="pj-subtle">{t('demand.fields.budget')} · {t.dyn(`taxonomy.operation.purchase`)}</span>
     <div class="pj-demand-hero__budget pj-money">{formatBudget(d.budget_min, d.budget_max, d.currency, locale, t('demand.upTo'))}</div>
   </div>

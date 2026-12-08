@@ -28,16 +28,20 @@ Warning, danger, success and info roles keep their existing values. The contrast
 
 ## Components and layout
 
-- Shell (`shell.css`): the page is a bg with 16px padding. The sidebar and the main area are separate floating panels (20px radius, 1px border). The sidebar is translucent with `backdrop-filter`. Below 1024px it collapses to a rail, below 768px to a top bar plus a floating pill bottom navigation (active item in a mint tint, Publish as a round accent button), as in the mobile render. The mobile main area has no panel chrome; lists become one rounded group.
+- Shell (`shell.css`): the page is a bg with 16px padding. The sidebar and the main area are separate floating panels (20px radius, 1px border). The sidebar is translucent with `backdrop-filter`, and the theme menu sits in its brand row (the top bar keeps it below 1024px). Below 1024px it collapses to a rail, below 768px to a top bar plus a floating bottom navigation as in the mobile render: a pill with four destinations (active item in a mint tint) and, beside it, the round accent Publish button. The mobile main area has no panel chrome; lists become one rounded group per day.
+- Explore (`discover.astro`, `app.css`): at 1280px and up the outer main panel and top bar are dropped on this page, leaving three floating panels (sidebar, feed, detail). The feed panel holds a small page title ("Explorar" plus the subtitle), the search pill, scope pills (Activos, Históricos, Todos) with a Filtros pill, active-filter chips, the count and sort, and the day-grouped list, which scrolls inside the panel.
 - Navigation: pill-ish rows (12px radius), selected row on the accent surface. The pill Spotlight trigger sits under the brand. The primary CTA is a full-pill mint button at the sidebar foot.
 - Buttons, chips, tabs, search: pills. Scope tabs (Active/Historical/All) are a pill selection instead of an underline.
-- Feed (Discover): demand cards become flat rows inside the main panel. They show a mono `REQ-nnnn · time` line, headline title, bold budget at the right, facts line and the confidential-publisher footer. The selected row gets a mint outline on the accent surface. On mobile the rows form one rounded group with dividers.
-- Detail canvas: the demand drawer is a floating glass panel (inset from the viewport edge, 20px radius) holding the same fragment. Budget is set in the accent color, facts sit in a quiet bordered grid, the privacy notice is a rounded panel.
+- Feed rows (`DemandCard.astro`, `.pj-demand*` in `components.css`): a compact three-line row used by Discover and My demands. Mono `REQ-nnnn · age` at the left with the budget at the right, the title, then a facts line (an eye-off icon with screen-reader text for the confidential client, bedrooms, purpose, stage) with proposal activity at the right. Non-active demands add a status badge on the first line. The selected row gets a mint outline on the accent surface. On mobile each day is a rounded group with dividers.
+- Day groups: `dayBucket()` in `packages/domain/src/format.ts` buckets `published_at` by Montevideo calendar day into today, yesterday, this week (2 to 6 days) and earlier. Headers show only while the sort is "recent"; other sorts keep one list so a header never repeats. Keys `discover.groups.*` exist in all four locales.
+- Filters: the permanent filter pane is gone. The Filtros pill opens the existing `#filters-sheet` dialog (the same form on every width) and its `#filters-sheet` link target still opens it without JS. Active filters stay as removable chips.
+- Detail canvas: at 1280px and up with JS, the same `#demand-drawer` dialog is shown non-modally in a docked panel next to the feed (`.pj-explore[data-docked]`); the first row opens by default, and picking a row, Esc and the close button behave as before (`?selected=` is set and cleared). Below 1280px it is the modal floating drawer. The hero is a grid: mono ref and status, large title, and the budget (accent colour) at the right; facts sit in rounded tiles, the publisher block is a rounded callout, and a footer with the confidential tag and the primary action is pinned to the bottom.
 - Forms, tables, notices, toasts, menus, dialogs: radius raised to 12 to 20px, pill buttons, quieter table headers (no uppercase).
 - Auth and public pages: the form sits in a single glass panel on the dark bg.
 
 ## Interaction patterns
 
+- Docked detail (`apps/web/src/scripts/discover.ts`): `matchMedia('(min-width: 1280px)')` toggles `data-docked` on the explore wrapper and shows the dialog with `show()` instead of `showModal()`. Esc is handled by a document listener because a non-modal dialog has no native Esc. A resize across 1280px re-presents the open dialog. Without JS the feed is full width and rows link to the demand page.
 - Spotlight (`⌘K` or `Ctrl+K`, or the sidebar trigger): a dialog with a search field that submits to `/app/discover?q=` and the primary navigation links. Arrow keys move through the links, Esc closes. `apps/web/src/scripts/spotlight.ts`. Without JS the trigger is a link to Discover. No new text keys: it reuses `common.search`, `discover.searchLabel`, `discover.searchPlaceholder`, `common.close` and the nav labels.
 - Everything else keeps the existing patterns (drawer detail, filters sheet, GET filters, confirm dialogs).
 
@@ -51,19 +55,26 @@ Warning, danger, success and info roles keep their existing values. The contrast
 | "Publicar pedido" pill                   | `.pj-sidebar__cta` (`.pj-btn`, pill)                                                    |
 | Feed panel and header                    | `.pj-main` panel, `.pj-page-head`, `.pj-scope-tabs`                                     |
 | Filter chips (Todos, Casas...)           | `.pj-tab`, `.pj-chip`, `.pj-choice`                                                     |
-| Feed row (mono ref, budget, zone, facts) | `.pj-demand*` in `components.css`, `DemandCard.astro` unchanged                         |
-| Detail canvas                            | `.pj-drawer` panel, `.pj-demand-hero__budget`, `.pj-facts`                              |
+| Feed row (mono ref, budget, zone, facts) | `.pj-demand*` in `components.css`, `DemandCard.astro`                                   |
+| Day headers ("Hoy", "Ayer")              | `.pj-day__label`, `dayBucket()`, `discover.groups.*`                                    |
+| Filter chips row                         | `.pj-scope-tabs`, `.pj-filters-trigger`, `.pj-chips` (`app.css`), `#filters-sheet`      |
+| Detail canvas (docked panel)             | `.pj-explore[data-docked]`, `.pj-demand-drawer`, `.pj-demand-hero*`, `.pj-detail-foot`  |
 | Privacy callout                          | `.pj-notice--privacy`                                                                   |
 | Mobile list group with dividers          | `.pj-discover-results` under 768px (`app.css`)                                          |
-| Mobile pill nav with FAB                 | `.pj-bottom-nav`, `.pj-bottom-nav__publish`                                             |
+| Mobile pill nav with FAB                 | `.pj-bottom-nav__pill` (four links) and `.pj-bottom-nav__publish` (round button)        |
 | Theme toggle button                      | existing `ThemeToggle.astro` in the topbar                                              |
 
 ## What was not replicated
 
-- Temporal grouping ("Hoy", "Ayer") in the feed: needs grouping logic and new locale keys. Cards keep their relative date.
-- Inline three-column detail (feed and detail side by side): Discover keeps its drawer and URL-driven selection, restyled as a floating panel.
+- Day headers are "Hoy", "Ayer", "Esta semana" and "Antes" (four keys), not one header per date, and they appear only under the "recent" sort. The demo data is older than a week, so most screenshots show "Esta semana" and "Antes".
+- Row title: the source titles a row with the neighbourhood only; pajarito keeps the full "Apartamento en Parque Miramar" because the detail heading and tests use it. The source facts line shows type, bedrooms, purpose, stage; ours shows bedrooms, purpose, stage and an eye-off icon for the confidential client. The publisher category moved to the detail panel.
+- Docked detail needs JS and a 1280px viewport. Below that, or without JS, Discover keeps the modal drawer or the full page. The source selects the first row; we do the same on load without touching the URL, so a reload shows the same default.
+- Detail panel content is the app's existing summary (six fact tiles, requirements, publisher). The source has four facts, a "Guardar" button and a verified-broker callout; there is no save feature, so there is no "Guardar".
+- Source filter chips (Todos, Apartamentos, Casas, Inversión) are quick type filters; ours are the scope pills (Activos, Históricos, Todos) plus the Filtros pill, since type filtering lives in the sheet.
+- The hybrid-sidebar render's second filter bar (Zona, type chips) and its Compacta/Cómoda density switch.
 - Sidebar section labels ("Descubrir", "Gestión") and per-item counts (118, 6, 3): no matching locale keys or data. Only the unread count on Notifications remains.
 - Spotlight result list of demands: the palette searches through the existing Discover route instead of a client-side index.
 - JetBrains Mono and Material Symbols: not in the lockfile. Mono falls back to the system mono stack, icons stay Lucide.
-- Mobile bottom nav with 3 items: the app keeps its five destinations.
-- Mobile Discover "Filtros" button and search stay as in the app (the concept shows only a search field).
+- Mobile bottom nav with 3 items: the app keeps four destinations in the pill (Inicio, Explorar, Propuestas, Perfil) plus the round Publish button.
+- Mobile Discover keeps the Filtros pill, scope pills, count and sort row (the concept shows only a search field).
+- The sidebar's theme toggle is a menu (dark, light, system), not the source's single sun button.

@@ -365,6 +365,8 @@ const en = {
     showResults: 'Show results',
     resultsCount: { zero: 'No results', one: '{count} demand', other: '{count} demands' },
     scope: { active: 'Active', historical: 'Historical', all: 'All' },
+    groups: { today: 'Today', yesterday: 'Yesterday', week: 'This week', earlier: 'Earlier' },
+    detailEmpty: 'Pick a demand to see its detail.',
     period: { any: 'Any date', '24h': 'Last 24 hours', '48h': 'Last 2 days', '7d': 'Last 7 days', '30d': 'Last 30 days', custom: 'Custom range' },
     sort: { recent: 'Most recent', oldest: 'Oldest', budget_desc: 'Highest budget', budget_asc: 'Lowest budget', relevance: 'Relevance' },
     sortLabel: 'Sort by',

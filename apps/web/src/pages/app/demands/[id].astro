@@ -103,10 +103,16 @@ const breakdown = demand?.proposal_breakdown ?? {};
     demand ? (
       <div class="pj-stack">
         <DemandSummary demand={demand} headingLevel={3} />
-        <a class="pj-btn pj-btn--primary" href={self}>
-          {demand.can_propose ? t('demand.actions.propose') : demand.my_proposal ? t('demand.actions.viewMyProposal') : t('common.viewDetails')}
-          <Icon name="arrow-right" />
-        </a>
+        <div class="pj-detail-foot">
+          <span class="pj-tag">
+            <Icon name="lock" size={14} />
+            {t('demand.confidentialClient')}
+          </span>
+          <a class="pj-btn pj-btn--primary" href={self}>
+            {demand.can_propose ? t('demand.actions.propose') : demand.my_proposal ? t('demand.actions.viewMyProposal') : t('common.viewDetails')}
+            <Icon name="arrow-right" />
+          </a>
+        </div>
       </div>
     ) : (
       <State variant="permission" title={t('errors.notFoundTitle')} body={t('errors.notFoundBody')} headingLevel={3} />

@@ -1,7 +1,7 @@
 ---
 /**
  * Authenticated shell. Desktop: sidebar. 1024–1279: compact sidebar. Tablet: navigation rail.
- * Mobile: top bar + bottom navigation (Home, Discover, Publish, Proposals, Profile), per the design brief.
+ * Mobile: top bar + floating pill navigation (Home, Discover, Proposals, Profile) beside a round Publish button.
  */
 import BaseLayout from './BaseLayout.astro';
 import Brand from '../components/Brand.astro';
@@ -48,7 +48,10 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
 <BaseLayout title={title}>
   <div class="pj-shell">
     <aside class="pj-sidebar" aria-label={t('common.primaryNav')}>
-      <Brand href="/app" class="pj-sidebar__brand" />
+      <div class="pj-sidebar__head">
+        <Brand href="/app" class="pj-sidebar__brand" />
+        <div class="pj-sidebar__theme"><ThemeToggle /></div>
+      </div>
       <a class="pj-spotlight-trigger" href="/app/discover" data-open-dialog="spotlight" aria-haspopup="dialog" title={t('common.search')}>
         <Icon name="search" size={16} />
         <span class="pj-nav__label">{t('common.search')}</span>
@@ -129,7 +132,7 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
           }
         </div>
         <div class="pj-topbar__actions">
-          <ThemeToggle />
+          <div class="pj-topbar__theme"><ThemeToggle /></div>
           <a
             class="pj-icon-btn"
             href="/app/notifications"
@@ -150,13 +153,27 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
     </div>
 
     <nav class="pj-bottom-nav" aria-label={t('common.primaryNav')}>
+      <div class="pj-bottom-nav__pill">
+        {
+          mobileNav
+            .filter((item) => !item.publish)
+            .map((item) => (
+              <a href={item.href} aria-current={current(item.match)}>
+                <Icon name={item.icon} />
+                <span>{t(item.label)}</span>
+              </a>
+            ))
+        }
+      </div>
       {
-        mobileNav.map((item) => (
-          <a href={item.href} aria-current={current(item.match)} class:list={{ 'pj-bottom-nav__publish': item.publish }}>
-            <Icon name={item.icon} />
-            <span>{t(item.label)}</span>
-          </a>
-        ))
+        mobileNav
+          .filter((item) => item.publish)
+          .map((item) => (
+            <a href={item.href} aria-current={current(item.match)} class="pj-bottom-nav__publish">
+              <Icon name={item.icon} />
+              <span>{t(item.label)}</span>
+            </a>
+          ))
       }
     </nav>
   </div>

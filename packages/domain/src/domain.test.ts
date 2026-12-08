@@ -3,6 +3,7 @@ import {
   activeFilterCount,
   availableActions,
   containsContactInfo,
+  dayBucket,
   demandInput,
   fieldErrors,
   formatBudget,
@@ -247,6 +248,17 @@ describe('formatting and errors', () => {
     expect(formatMoney(300000, 'USD', 'en-US')).toBe('USD 300,000');
     expect(formatBudget(250000, 300000, 'USD', 'es-UY', 'Hasta')).toBe('USD 250.000 – 300.000');
     expect(formatBudget(null, 300000, 'USD', 'es-UY', 'Hasta')).toBe('USD 300.000');
+  });
+
+  it('groups publication dates by calendar day in Montevideo', () => {
+    const now = new Date('2026-12-08T15:00:00Z');
+    expect(dayBucket('2026-12-08T03:30:00Z', now)).toBe('today'); // 00:30 on the 8th in Montevideo (UTC-3)
+    expect(dayBucket('2026-12-08T02:00:00Z', now)).toBe('yesterday'); // 23:00 on the 7th
+    expect(dayBucket('2026-12-08T14:00:00Z', now)).toBe('today');
+    expect(dayBucket('2026-12-07T12:00:00Z', now)).toBe('yesterday');
+    expect(dayBucket('2026-12-03T12:00:00Z', now)).toBe('week');
+    expect(dayBucket('2026-11-20T12:00:00Z', now)).toBe('earlier');
+    expect(dayBucket(null, now)).toBe('earlier');
   });
 
   it('maps database error messages to stable codes', () => {

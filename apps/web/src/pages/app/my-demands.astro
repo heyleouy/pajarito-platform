@@ -51,7 +51,7 @@ const rows = all.filter((d) => TABS[tab].includes(d.status));
     ) : (
       <div class="pj-card-list">
         {rows.map((d) => (
-          <DemandCard demand={d} headingLevel={2} showPublisher={false} />
+          <DemandCard demand={d} headingLevel={2} />
         ))}
       </div>
     )

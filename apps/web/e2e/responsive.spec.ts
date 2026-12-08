@@ -51,7 +51,7 @@ test('mobile: filters open in a bottom sheet and apply', async ({ browser }) => 
 });
 
 for (const width of [1024, 1440]) {
-  test(`desktop ${width}: a card opens in a right-hand drawer that closes and fits`, async ({ browser }) => {
+  test(`desktop ${width}: a card opens in a right-hand panel that closes and fits`, async ({ browser }) => {
     const { page, context } = await pageAs(browser, 'b', { viewport: { width, height: 900 } });
     await page.goto('/app/discover');
     const link = page.locator('.pj-demand a[data-demand-link]').first();
@@ -61,11 +61,15 @@ for (const width of [1024, 1440]) {
     await expect(drawer).toBeVisible();
     await expect(page).toHaveURL(/selected=/);
     await expect(drawer.locator('h3').first()).toHaveText(title);
-    // Drawer is anchored to the right edge and its content never scrolls sideways.
-    // (polls past the slide-in animation)
+    // The panel sits on the right edge, inset by at most the 16px shell gap, and its content never
+    // scrolls sideways. (polls past the slide-in animation)
     await expect
-      .poll(async () => Math.round(((await drawer.boundingBox()) ?? { x: 0, width: 0 }).x + ((await drawer.boundingBox()) ?? { width: 0 }).width))
-      .toBe(width);
+      .poll(async () => {
+        const box = await drawer.boundingBox();
+        const inset = box ? width - Math.round(box.x + box.width) : -1;
+        return inset >= 0 && inset <= 16;
+      })
+      .toBe(true);
     const body = drawer.locator('[data-drawer-body]');
     expect(await body.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
     await page.keyboard.press('Escape');
@@ -75,12 +79,15 @@ for (const width of [1024, 1440]) {
   });
 }
 
-test('filter panel content stays inside the panel', async ({ browser }) => {
+test('filters sheet content stays inside the sheet', async ({ browser }) => {
   const { page, context } = await pageAs(browser, 'b', { viewport: { width: 1280, height: 900 } });
   await page.goto('/app/discover');
-  const overflow = await page.locator('.pj-filters-pane').evaluate((pane) => {
-    const right = pane.getBoundingClientRect().right;
-    return Math.max(0, ...[...pane.querySelectorAll('*')].map((el) => el.getBoundingClientRect().right - right));
+  await page.getByRole('link', { name: /Filtros/ }).click();
+  const sheet = page.locator('#filters-sheet');
+  await expect(sheet).toBeVisible();
+  const overflow = await sheet.evaluate((el) => {
+    const right = el.getBoundingClientRect().right;
+    return Math.max(0, ...[...el.querySelectorAll('*')].map((node) => node.getBoundingClientRect().right - right));
   });
   expect(overflow).toBeLessThanOrEqual(0);
   await context.close();

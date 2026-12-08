@@ -1,7 +1,8 @@
 ---
 /**
- * Discover: search + filters + historical scope. ≥1280px: master–detail (filters pane,
- * results, preview pane). Below: results list; filters in a bottom sheet / dialog.
+ * Discover: a compact feed grouped by day, scope and filter pills, and the full filter form in a sheet
+ * (#filters-sheet, which also works as a link target without JS). ≥1280px with JS: the selected demand
+ * docks beside the feed. Below: the same dialog slides over the feed as a drawer.
  */
 import AppLayout from '../../layouts/AppLayout.astro';
 import Icon from '../../components/Icon.astro';
@@ -11,12 +12,14 @@ import FilterForm from '../../components/FilterForm.astro';
 import State from '../../components/State.astro';
 import {
   PAGE_SIZE,
+  dayBucket,
   SORTS,
   activeFilterCount,
   formatMoneyCompact,
   parseSearchParams,
   toQueryString,
   toSearchRpcArgs,
+  type DayBucket,
   type SearchFilters,
 } from '@pajarito/domain';
 import { DataError, db, type DemandCard as Card, type DemandDetail } from '../../lib/data';
@@ -44,6 +47,14 @@ if (selectedId && /^[0-9a-f-]{36}$/i.test(selectedId)) {
 selected ??= null;
 
 const count = activeFilterCount(f);
+// Day headers only make sense while the list runs newest first; any other sort stays one run.
+const groups: { key: DayBucket | null; items: typeof results }[] = [];
+for (const d of results) {
+  const key = f.sort === 'recent' ? dayBucket(d.published_at) : null;
+  const last = groups.at(-1);
+  if (last && last.key === key) last.items.push(d);
+  else groups.push({ key, items: [d] });
+}
 const chips: { label: string; href: string }[] = [];
 const without = (o: Partial<SearchFilters>) => `/app/discover${toQueryString(f, { ...o, page: 1 })}`;
 if (f.scope !== 'active') chips.push({ label: t(`discover.scope.${f.scope}`), href: without({ scope: 'active' }) });
@@ -62,186 +73,204 @@ if (f.period !== 'any') chips.push({ label: t(`discover.period.${f.period}`), hr
 ---
 
 <AppLayout title={t('nav.discover')} crumbs={[{ label: t('nav.discover') }]} wide>
-  <div class="pj-page-head">
-    <div>
-      <h1 class="pj-h1">{t('discover.title')}</h1>
-      <p>{t('discover.lead')}</p>
-    </div>
-  </div>
+  <div class="pj-explore" data-explore>
+    <section class="pj-feed" aria-label={t('nav.discover')}>
+      <header class="pj-feed__head">
+        <div class="pj-feed__titles">
+          <h1 class="pj-h1">{t('nav.discover')}</h1>
+          <p>{t('discover.title')}</p>
+        </div>
 
-  <form method="get" action="/app/discover" class="pj-discover-bar" role="search">
-    <div class="pj-discover-bar__search">
-      <label class="pj-sr-only" for="q">{t('discover.searchLabel')}</label>
-      <div class="pj-search">
-        <Icon name="search" />
-        <input
-          class="pj-input"
-          id="q"
-          name="q"
-          type="search"
-          value={f.q}
-          placeholder={t('discover.searchPlaceholder')}
-          autocomplete="off"
-          enterkeyhint="search"
-        />
-      </div>
-      {/* Preserve current filters when searching. */}
-      {f.hood.map((h) => <input type="hidden" name="hood" value={h} />)}
-      {f.type.map((v) => <input type="hidden" name="type" value={v} />)}
-      {f.purpose.map((v) => <input type="hidden" name="purpose" value={v} />)}
-      {f.stage.map((v) => <input type="hidden" name="stage" value={v} />)}
-      {f.min !== null && <input type="hidden" name="min" value={f.min} />}
-      {f.max !== null && <input type="hidden" name="max" value={f.max} />}
-      {f.beds !== null && <input type="hidden" name="beds" value={f.beds} />}
-      {f.period !== 'any' && <input type="hidden" name="period" value={f.period} />}
-      {f.from && <input type="hidden" name="from" value={f.from} />}
-      {f.to && <input type="hidden" name="to" value={f.to} />}
-      {f.scope !== 'active' && <input type="hidden" name="scope" value={f.scope} />}
-      <button class="pj-btn pj-btn--primary pj-hide-mobile" type="submit">{t('common.search')}</button>
-    </div>
-    <a class="pj-btn pj-filters-trigger" href="#filters-sheet" data-open-dialog="filters-sheet" aria-haspopup="dialog">
-      <Icon name="sliders" /><span>{count ? t('discover.filtersWithCount', { count }) : t('discover.filters')}</span>
-    </a>
-  </form>
+        <form method="get" action="/app/discover" class="pj-discover-bar" role="search">
+          <div class="pj-search">
+            <Icon name="search" />
+            <label class="pj-sr-only" for="q">{t('discover.searchLabel')}</label>
+            <input
+              class="pj-input"
+              id="q"
+              name="q"
+              type="search"
+              value={f.q}
+              placeholder={t('discover.searchPlaceholder')}
+              autocomplete="off"
+              enterkeyhint="search"
+            />
+          </div>
+          {/* Preserve current filters when searching. */}
+          {f.hood.map((h) => <input type="hidden" name="hood" value={h} />)}
+          {f.type.map((v) => <input type="hidden" name="type" value={v} />)}
+          {f.purpose.map((v) => <input type="hidden" name="purpose" value={v} />)}
+          {f.stage.map((v) => <input type="hidden" name="stage" value={v} />)}
+          {f.min !== null && <input type="hidden" name="min" value={f.min} />}
+          {f.max !== null && <input type="hidden" name="max" value={f.max} />}
+          {f.beds !== null && <input type="hidden" name="beds" value={f.beds} />}
+          {f.period !== 'any' && <input type="hidden" name="period" value={f.period} />}
+          {f.from && <input type="hidden" name="from" value={f.from} />}
+          {f.to && <input type="hidden" name="to" value={f.to} />}
+          {f.scope !== 'active' && <input type="hidden" name="scope" value={f.scope} />}
+          <button class="pj-btn pj-btn--sm pj-hide-mobile" type="submit">{t('common.search')}</button>
+        </form>
 
-  <nav class="pj-tabs pj-scope-tabs" aria-label={t('discover.filterLabels.scope')}>
-    {
-      (['active', 'historical', 'all'] as const).map((s) => (
-        <a class="pj-tab" href={`/app/discover${toQueryString(f, { scope: s, page: 1 })}`} aria-current={f.scope === s ? 'page' : undefined}>
-          {t(`discover.scope.${s}`)}
-        </a>
-      ))
-    }
-  </nav>
-
-  <div class="pj-with-filters">
-    <aside class="pj-filters-pane pj-card" aria-label={t('discover.filters')}>
-      <FilterForm idp="fp" filters={f} neighborhoods={neighborhoods} />
-    </aside>
-
-    <section aria-labelledby="results-title">
-      <div class="pj-results-head">
-        <h2 id="results-title" class="pj-h3" aria-live="polite">{failed ? t('discover.error.title') : t('discover.resultsCount', { count: total })}</h2>
-        <form method="get" action="/app/discover" class="pj-row" style="--pj-row-gap: var(--pj-space-2)">
-          {
-            [...new URLSearchParams(toQueryString(f, { page: 1 }).slice(1))]
-              .filter(([k]) => k !== 'sort')
-              .map(([k, v]) => <input type="hidden" name={k} value={v} />)
-          }
-          <label class="pj-subtle" for="sort">{t('discover.sortLabel')}</label>
-          <select class="pj-select" id="sort" name="sort" data-autosubmit>
+        <div class="pj-feed__pills">
+          <nav class="pj-tabs pj-scope-tabs" aria-label={t('discover.filterLabels.scope')}>
             {
-              SORTS.filter((s) => s !== 'relevance' || f.q).map((s) => (
-                <option value={s} selected={f.sort === s}>
-                  {t(`discover.sort.${s}`)}
-                </option>
+              (['active', 'historical', 'all'] as const).map((s) => (
+                <a class="pj-tab" href={`/app/discover${toQueryString(f, { scope: s, page: 1 })}`} aria-current={f.scope === s ? 'page' : undefined}>
+                  {t(`discover.scope.${s}`)}
+                </a>
               ))
             }
-          </select>
-          <noscript><button class="pj-btn pj-btn--sm" type="submit">{t('common.apply')}</button></noscript>
-        </form>
-      </div>
+          </nav>
+          <a class="pj-chip pj-filters-trigger" href="#filters-sheet" data-open-dialog="filters-sheet" aria-haspopup="dialog">
+            <Icon name="sliders" /><span>{count ? t('discover.filtersWithCount', { count }) : t('discover.filters')}</span>
+          </a>
+        </div>
 
-      {
-        chips.length > 0 && (
-          <ul class="pj-chips" aria-label={t('discover.activeFilters')} style="margin-bottom: var(--pj-space-4)">
-            {chips.map((c) => (
+        {
+          chips.length > 0 && (
+            <ul class="pj-chips" aria-label={t('discover.activeFilters')}>
+              {chips.map((c) => (
+                <li>
+                  <a class="pj-chip" href={c.href} aria-label={t('discover.removeFilter', { label: c.label })}>
+                    {c.label}
+                    <Icon name="x" size={14} />
+                  </a>
+                </li>
+              ))}
               <li>
-                <a class="pj-chip" href={c.href} aria-label={t('discover.removeFilter', { label: c.label })}>
-                  {c.label}
-                  <Icon name="x" size={14} />
+                <a class="pj-chip pj-chip--ghost" href={`/app/discover${f.q ? `?q=${encodeURIComponent(f.q)}` : ''}`}>
+                  {t('common.clearAll')}
                 </a>
               </li>
-            ))}
-            <li>
-              <a class="pj-chip pj-chip--ghost" href={`/app/discover${f.q ? `?q=${encodeURIComponent(f.q)}` : ''}`}>
-                {t('common.clearAll')}
-              </a>
-            </li>
-          </ul>
-        )
-      }
+            </ul>
+          )
+        }
 
-      {
-        failed ? (
-          <State variant="error" title={t('discover.error.title')} body={t('discover.error.body')}>
-            <a class="pj-btn" href={Astro.url.pathname + Astro.url.search}>
-              {t('common.retry')}
-            </a>
-          </State>
-        ) : results.length === 0 ? (
-          <State icon="search" title={t('discover.empty.title')} body={t('discover.empty.body')}>
-            <div class="pj-row">
-              {f.scope === 'active' && (
-                <a class="pj-btn" href={without({ scope: 'all' })}>
-                  {t('discover.scope.all')}
+        <div class="pj-results-head">
+          <h2 id="results-title" class="pj-h3" aria-live="polite">{failed ? t('discover.error.title') : t('discover.resultsCount', { count: total })}</h2>
+          <form method="get" action="/app/discover" class="pj-row" style="--pj-row-gap: var(--pj-space-2)">
+            {
+              [...new URLSearchParams(toQueryString(f, { page: 1 }).slice(1))]
+                .filter(([k]) => k !== 'sort')
+                .map(([k, v]) => <input type="hidden" name={k} value={v} />)
+            }
+            <label class="pj-subtle" for="sort">{t('discover.sortLabel')}</label>
+            <select class="pj-select" id="sort" name="sort" data-autosubmit>
+              {
+                SORTS.filter((s) => s !== 'relevance' || f.q).map((s) => (
+                  <option value={s} selected={f.sort === s}>
+                    {t(`discover.sort.${s}`)}
+                  </option>
+                ))
+              }
+            </select>
+            <noscript><button class="pj-btn pj-btn--sm" type="submit">{t('common.apply')}</button></noscript>
+          </form>
+        </div>
+      </header>
+
+      <div class="pj-feed__list">
+        {
+          failed ? (
+            <State variant="error" title={t('discover.error.title')} body={t('discover.error.body')}>
+              <a class="pj-btn" href={Astro.url.pathname + Astro.url.search}>
+                {t('common.retry')}
+              </a>
+            </State>
+          ) : results.length === 0 ? (
+            <State icon="search" title={t('discover.empty.title')} body={t('discover.empty.body')}>
+              <div class="pj-row">
+                {f.scope === 'active' && (
+                  <a class="pj-btn" href={without({ scope: 'all' })}>
+                    {t('discover.scope.all')}
+                  </a>
+                )}
+                <a class="pj-btn pj-btn--ghost" href="/app/discover">
+                  {t('common.clearAll')}
                 </a>
-              )}
-              <a class="pj-btn pj-btn--ghost" href="/app/discover">
-                {t('common.clearAll')}
-              </a>
+              </div>
+            </State>
+          ) : (
+            <div class="pj-discover-results" data-results>
+              {groups.map((g, i) => (
+                <div class="pj-day" role="group" aria-labelledby={g.key ? `day-${i}` : undefined}>
+                  {g.key && (
+                    <p class="pj-day__label" id={`day-${i}`}>
+                      {t(`discover.groups.${g.key}`)}
+                    </p>
+                  )}
+                  <div class="pj-day__rows">
+                    {g.items.map((d) => (
+                      <DemandCard demand={d} current={selected?.id === d.id} />
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
-          </State>
-        ) : (
-          <div class="pj-discover-results" data-results>
-            {results.map((d) => (
-              <DemandCard demand={d} current={selected?.id === d.id} />
-            ))}
-          </div>
-        )
-      }
+          )
+        }
 
-      {
-        pages > 1 && (
-          <nav class="pj-pagination" aria-label={t('common.pageOf', { page: f.page, total: pages })}>
-            {f.page > 1 ? (
-              <a class="pj-btn pj-btn--sm" href={`/app/discover${toQueryString(f, { page: f.page - 1 })}`} rel="prev">
-                <Icon name="arrow-left" size={16} />
-                {t('common.previous')}
-              </a>
-            ) : (
-              <span />
-            )}
-            <span>{t('common.pageOf', { page: f.page, total: pages })}</span>
-            {f.page < pages ? (
-              <a class="pj-btn pj-btn--sm" href={`/app/discover${toQueryString(f, { page: f.page + 1 })}`} rel="next">
-                {t('common.next')}
-                <Icon name="arrow-right" size={16} />
-              </a>
-            ) : (
-              <span />
-            )}
-          </nav>
-        )
-      }
+        {
+          pages > 1 && (
+            <nav class="pj-pagination" aria-label={t('common.pageOf', { page: f.page, total: pages })}>
+              {f.page > 1 ? (
+                <a class="pj-btn pj-btn--sm" href={`/app/discover${toQueryString(f, { page: f.page - 1 })}`} rel="prev">
+                  <Icon name="arrow-left" size={16} />
+                  {t('common.previous')}
+                </a>
+              ) : (
+                <span />
+              )}
+              <span>{t('common.pageOf', { page: f.page, total: pages })}</span>
+              {f.page < pages ? (
+                <a class="pj-btn pj-btn--sm" href={`/app/discover${toQueryString(f, { page: f.page + 1 })}`} rel="next">
+                  {t('common.next')}
+                  <Icon name="arrow-right" size={16} />
+                </a>
+              ) : (
+                <span />
+              )}
+            </nav>
+          )
+        }
+      </div>
     </section>
-  </div>
 
-  <dialog
-    class="pj-dialog pj-drawer pj-drawer--wide pj-demand-drawer"
-    id="demand-drawer"
-    aria-labelledby="demand-drawer-title"
-    data-demand-drawer
-    data-open-on-load={selected ? '' : undefined}
-  >
-    <div class="pj-dialog__head">
-      <h2 id="demand-drawer-title">{t('discover.detailTitle')}</h2>
-      <button class="pj-icon-btn" type="button" data-close-dialog aria-label={t('common.close')}><Icon name="x" /></button>
+    <div class="pj-dock">
+      <dialog
+        class="pj-dialog pj-drawer pj-drawer--wide pj-demand-drawer"
+        id="demand-drawer"
+        aria-labelledby="demand-drawer-title"
+        data-demand-drawer
+        data-open-on-load={selected ? '' : undefined}
+      >
+        <div class="pj-dialog__head">
+          <h2 id="demand-drawer-title">{t('discover.detailTitle')}</h2>
+          <button class="pj-icon-btn" type="button" data-close-dialog aria-label={t('common.close')}><Icon name="x" /></button>
+        </div>
+        <div class="pj-dialog__body" data-drawer-body aria-live="polite">
+          {
+            selected && (
+              <div class="pj-stack">
+                <DemandSummary demand={selected} headingLevel={3} />
+                <div class="pj-detail-foot">
+                  <span class="pj-tag">
+                    <Icon name="lock" size={14} />
+                    {t('demand.confidentialClient')}
+                  </span>
+                  <a class="pj-btn pj-btn--primary" href={`/app/demands/${selected.id}`}>
+                    {selected.can_propose ? t('demand.actions.propose') : t('common.viewDetails')}
+                    <Icon name="arrow-right" />
+                  </a>
+                </div>
+              </div>
+            )
+          }
+        </div>
+      </dialog>
+      <p class="pj-dock__empty">{t('discover.detailEmpty')}</p>
     </div>
-    <div class="pj-dialog__body" data-drawer-body aria-live="polite">
-      {
-        selected && (
-          <div class="pj-stack">
-            <DemandSummary demand={selected} headingLevel={3} />
-            <a class="pj-btn pj-btn--primary" href={`/app/demands/${selected.id}`}>
-              {selected.can_propose ? t('demand.actions.propose') : t('common.viewDetails')}
-              <Icon name="arrow-right" />
-            </a>
-          </div>
-        )
-      }
-    </div>
-  </dialog>
+  </div>
 
   <dialog class="pj-dialog pj-sheet" id="filters-sheet" aria-labelledby="filters-sheet-title">
     <div class="pj-dialog__head">

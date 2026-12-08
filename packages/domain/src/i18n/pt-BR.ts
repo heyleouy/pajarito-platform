@@ -365,6 +365,8 @@ const pt = {
     showResults: 'Ver resultados',
     resultsCount: { zero: 'Sem resultados', one: '{count} pedido', other: '{count} pedidos' },
     scope: { active: 'Ativos', historical: 'Históricos', all: 'Todos' },
+    groups: { today: 'Hoje', yesterday: 'Ontem', week: 'Esta semana', earlier: 'Antes' },
+    detailEmpty: 'Escolha um pedido para ver o detalhe.',
     period: {
       any: 'Qualquer data',
       '24h': 'Últimas 24 horas',
