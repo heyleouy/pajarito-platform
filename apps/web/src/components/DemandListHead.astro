@@ -1,0 +1,15 @@
+---
+/** Column labels for a list of <DemandCard /> rows. Visual only: rows carry their own accessible text. */
+const { t } = Astro.locals;
+---
+
+<div class="pj-demand-head" aria-hidden="true">
+  <span>{t('demand.ref')}</span>
+  <span>{t('discover.filterLabels.neighborhood')}</span>
+  <span>{t('discover.filterLabels.type')}</span>
+  <span class="pj-demand-head__num">{t('discover.filterLabels.bedrooms')}</span>
+  <span class="pj-demand-head__num">{t('discover.filterLabels.budget')}</span>
+  <span>{t('discover.filterLabels.purpose')}</span>
+  <span>{t('discover.filterLabels.stage')}</span>
+  <span>{t('discover.filterLabels.scope')}</span>
+</div>

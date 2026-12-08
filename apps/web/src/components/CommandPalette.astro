@@ -1,0 +1,47 @@
+---
+/**
+ * ⌘K palette: a native <dialog> of links to existing routes. Typing filters the list; free text
+ * becomes a Discover search (?q=). Opened by [data-open-dialog="palette"] (enhance.ts) and by
+ * ⌘K / Ctrl K (palette.ts). Without JS the sidebar search is a plain link to Discover.
+ */
+import Icon from './Icon.astro';
+interface Props {
+  items: { href: string; label: string }[];
+}
+const { items } = Astro.props;
+const { t } = Astro.locals;
+---
+
+<dialog class="pj-dialog pj-palette" id="palette" aria-labelledby="palette-title" data-palette data-search-label={t('palette.searchFor', { q: '{q}' })}>
+  <h2 class="pj-sr-only" id="palette-title">{t('palette.title')}</h2>
+  <form method="get" action="/app/discover" class="pj-palette__search" role="search">
+    <Icon name="search" size={16} />
+    <input
+      class="pj-palette__input"
+      name="q"
+      type="search"
+      autocomplete="off"
+      placeholder={t('palette.placeholder')}
+      aria-label={t('palette.placeholder')}
+      data-palette-input
+    />
+  </form>
+  <ul class="pj-palette__list" data-palette-list>
+    {
+      items.map((i) => (
+        <li>
+          <a class="pj-palette__item" href={i.href} data-palette-item>
+            {i.label}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  <p class="pj-palette__empty" data-palette-empty hidden>{t('palette.empty')}</p>
+  <p class="pj-palette__hint" aria-hidden="true">
+    <span><kbd class="pj-kbd">↑</kbd><kbd class="pj-kbd">↓</kbd> {t('palette.move')}</span>
+    <span><kbd class="pj-kbd">↵</kbd> {t('palette.open')}</span>
+    <span><kbd class="pj-kbd">esc</kbd> {t('palette.dismiss')}</span>
+  </p>
+</dialog>
+<script src="../scripts/palette.ts"></script>

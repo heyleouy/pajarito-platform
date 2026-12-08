@@ -1,11 +1,12 @@
 ---
 /**
- * Scannable demand card: location, budget, type, bedrooms, purpose, stage, date, status,
- * proposal activity. The client is always "confidential"; the publisher appears by category only.
+ * One demand as a typographic table row (Quiet Data): ref, neighborhood, type, bedrooms, budget with
+ * a scale bar, purpose, stage ticks, state. The client is always "confidential"; the publisher appears
+ * by category only. Below 768px the row is two lines (name, then type · purpose · date) with beds and
+ * budget on the right. Pair with <DemandListHead /> for the column labels.
  */
-import Icon from './Icon.astro';
 import StatusBadge from './StatusBadge.astro';
-import { demandRef, formatBudget, formatRelative, formatDate } from '@pajarito/domain';
+import { demandRef, formatMoneyCompact, formatBudget, formatRelative, formatDate } from '@pajarito/domain';
 import type { DemandCard } from '../lib/data';
 
 interface Props {
@@ -13,69 +14,59 @@ interface Props {
   href?: string;
   current?: boolean;
   headingLevel?: 2 | 3;
-  showPublisher?: boolean;
+  /** Budget range of the visible page, used to draw the scale bar. */
+  scale?: { min: number; max: number };
 }
-const { demand: d, href = `/app/demands/${d.id}`, current = false, headingLevel = 3, showPublisher = true } = Astro.props;
+const { demand: d, href = `/app/demands/${d.id}`, current = false, headingLevel = 3, scale } = Astro.props;
 const { t, locale } = Astro.locals;
 const H = `h${headingLevel}`;
 const historical = d.status === 'closed' || d.status === 'archived';
-const beds =
-  d.bedrooms_min === null
-    ? null
-    : d.bedrooms_min === 0
-      ? t('demand.studio')
-      : d.bedrooms_min >= 4
-        ? t('demand.bedroomsPlus', { count: d.bedrooms_min })
-        : t('demand.bedrooms', { count: d.bedrooms_min });
+const beds = d.bedrooms_min === null ? '—' : d.bedrooms_min === 0 ? t('demand.studio') : d.bedrooms_min >= 4 ? `${d.bedrooms_min}+` : String(d.bedrooms_min);
 const title = t('demand.detailTitle', { type: t.dyn(`taxonomy.propertyType.${d.property_type}`), neighborhood: d.neighborhood });
+const typeLabel = t.dyn(`taxonomy.propertyType.${d.property_type}`);
+const purpose = d.purpose ? t.dyn(`taxonomy.purpose.${d.purpose}`) : '—';
+const stage = d.development_stage ? t.dyn(`taxonomy.stage.${d.development_stage}`) : '—';
+const stageTicks = { pre_construction: 1, under_construction: 2, ready: 3, any: 0 }[d.development_stage ?? 'any'];
+const when = d.published_at ? formatRelative(d.published_at, locale) : t('taxonomy.demandStatus.draft');
+const pct =
+  scale && scale.max > scale.min ? Math.round(Math.min(100, Math.max(6, ((Number(d.budget_max) - scale.min) / (scale.max - scale.min)) * 100))) : null;
+const proposals = d.my_proposal_status
+  ? t.dyn(`taxonomy.proposalStatus.${d.my_proposal_status}`)
+  : historical && d.closed_at
+    ? t('demand.closedOn', { date: formatDate(d.closed_at, locale) })
+    : t('demand.proposals', { count: Number(d.proposal_count) });
 ---
 
 <article class:list={['pj-demand', { 'pj-demand--closed': historical }]} aria-current={current ? 'true' : undefined} data-demand-id={d.id}>
-  <div class="pj-demand__meta">
-    <span class="pj-num">{demandRef(d.ref)} · {d.published_at ? formatRelative(d.published_at, locale) : t('taxonomy.demandStatus.draft')}</span>
-    <StatusBadge kind="demand" status={d.status} />
-  </div>
-  <div class="pj-demand__title">
-    <H><a class="pj-demand__link" href={href} data-demand-link>{title}</a></H>
-    <span class="pj-demand__budget pj-money">{formatBudget(d.budget_min, d.budget_max, d.currency, locale, t('demand.upTo'))}</span>
-  </div>
-  <div class="pj-demand__facts">
-    <span class="pj-tag"><Icon name="map-pin" size={16} />{d.neighborhood}, {d.city}</span>
+  <span class="pj-demand__ref pj-num">{demandRef(d.ref)}</span>
+  <H>
+    <a class="pj-demand__link" href={href} data-demand-link aria-label={title}>{d.neighborhood}</a>
+    {d.is_mine ? <span class="pj-demand__mine">{t('demand.mine')}</span> : null}
+  </H>
+  <span class="pj-demand__type">{typeLabel}</span>
+  <span class="pj-demand__beds pj-num">{beds}</span>
+  <span class="pj-demand__budget">
     {
-      beds && (
-        <span class="pj-tag">
-          <Icon name="bed" size={16} />
-          {beds}
+      pct !== null ? (
+        <span class="pj-demand__bar" aria-hidden="true">
+          <span style={`width: ${pct}%`} />
         </span>
-      )
+      ) : null
     }
-    {
-      d.purpose && (
-        <span class="pj-tag">
-          <Icon name="target" size={16} />
-          {t.dyn(`taxonomy.purpose.${d.purpose}`)}
-        </span>
-      )
-    }
-    {
-      d.development_stage && (
-        <span class="pj-tag">
-          <Icon name="layers" size={16} />
-          {t.dyn(`taxonomy.stage.${d.development_stage}`)}
-        </span>
-      )
-    }
-  </div>
-  <div class="pj-demand__foot">
-    <span class="pj-tag"
-      ><Icon name="eye-off" size={14} />{
-        showPublisher ? `${t('demand.confidentialClient')} · ${t.dyn(`taxonomy.category.${d.publisher_category}`)}` : t('demand.confidentialClient')
-      }</span
+    <span class="pj-money" title={formatBudget(d.budget_min, d.budget_max, d.currency, locale, t('demand.upTo'))}
+      >{formatMoneyCompact(d.budget_max, d.currency, locale)}</span
     >
-    <span>
-      {d.is_mine ? <b>{t('demand.mine')} · </b> : null}
-      {d.my_proposal_status ? <>{t.dyn(`taxonomy.proposalStatus.${d.my_proposal_status}`)} · </> : null}
-      {historical && d.closed_at ? t('demand.closedOn', { date: formatDate(d.closed_at, locale) }) : t('demand.proposals', { count: Number(d.proposal_count) })}
-    </span>
-  </div>
+  </span>
+  <span class="pj-demand__purpose">{purpose}</span>
+  <span class="pj-demand__stage">
+    <span class="pj-demand__ticks" data-ticks={stageTicks} aria-hidden="true"><i></i><i></i><i></i></span>
+    {stage}
+  </span>
+  <span class="pj-demand__state">
+    <StatusBadge kind="demand" status={d.status} />
+    <span class="pj-demand__count">{proposals}</span>
+  </span>
+  <span class="pj-demand__sub">
+    {typeLabel} · {purpose} · {when}
+  </span>
 </article>

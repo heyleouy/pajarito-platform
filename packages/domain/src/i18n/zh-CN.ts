@@ -60,6 +60,16 @@ const zh = {
     profile: '个人资料',
     admin: '管理',
     workspace: '工作区',
+    views: '视图',
+  },
+  palette: {
+    title: '搜索与跳转',
+    placeholder: '前往… 或搜索需求',
+    empty: '无匹配项',
+    searchFor: '在需求中搜索“{q}”',
+    move: '移动',
+    open: '打开',
+    dismiss: '关闭',
   },
   landing: {
     eyebrow: '私密专业人士网络 · 邀请制试点',
@@ -373,6 +383,10 @@ const zh = {
     detailTitle: '需求详情',
     activeFilters: '已启用的筛选',
     removeFilter: '移除筛选：{label}',
+    sentenceLead: '需求',
+    density: '密度',
+    densityCompact: '紧凑',
+    densityComfortable: '舒适',
   },
   myDemands: {
     title: '我的需求',

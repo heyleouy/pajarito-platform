@@ -74,3 +74,40 @@ for (const form of document.querySelectorAll<HTMLFormElement>('[data-filter-form
   form.addEventListener('change', sync);
   sync();
 }
+
+// Quiet Data: density toggle (compact / comfortable), remembered in this browser only.
+const densityToggle = document.querySelector<HTMLElement>('[data-density-toggle]');
+const resultsList = document.querySelector<HTMLElement>('[data-results]');
+if (densityToggle && resultsList) {
+  const apply = (value: string) => {
+    resultsList.dataset.density = value;
+    for (const b of densityToggle.querySelectorAll<HTMLButtonElement>('[data-density]')) b.setAttribute('aria-checked', String(b.dataset.density === value));
+  };
+  densityToggle.hidden = false;
+  apply(localStorage.getItem('pj-density') === 'comfortable' ? 'comfortable' : 'compact');
+  densityToggle.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-density]');
+    if (!b) return;
+    localStorage.setItem('pj-density', b.dataset.density!);
+    apply(b.dataset.density!);
+  });
+}
+
+// Quiet Data: J / K (or arrows) move between rows, Enter opens, Esc closes the inspector.
+document.addEventListener('keydown', (e) => {
+  const target = e.target as HTMLElement;
+  if (e.metaKey || e.ctrlKey || e.altKey || target.closest('input, textarea, select, dialog[open]:not([data-demand-drawer])')) return;
+  if (e.key === 'Escape') {
+    if (drawer?.open) drawer.close();
+    return;
+  }
+  const dir = e.key === 'j' || e.key === 'ArrowDown' ? 1 : e.key === 'k' || e.key === 'ArrowUp' ? -1 : 0;
+  if (!dir || drawer?.open) return;
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-results] a[data-demand-link]')];
+  if (!links.length) return;
+  const i = links.findIndex((l) => l === document.activeElement);
+  if (i < 0 && e.key.startsWith('Arrow')) return; // keep native scrolling unless a row already has focus
+  const next = links[Math.max(0, Math.min(links.length - 1, i + dir))];
+  e.preventDefault();
+  next?.focus();
+});

@@ -60,6 +60,16 @@ const pt = {
     profile: 'Perfil',
     admin: 'Administração',
     workspace: 'Espaço de trabalho',
+    views: 'Visões',
+  },
+  palette: {
+    title: 'Buscar e ir para',
+    placeholder: 'Ir para… ou buscar pedidos',
+    empty: 'Sem resultados',
+    searchFor: 'Buscar “{q}” em pedidos',
+    move: 'mover',
+    open: 'abrir',
+    dismiss: 'fechar',
   },
   landing: {
     eyebrow: 'Rede profissional privada · Piloto por convite',
@@ -395,6 +405,10 @@ const pt = {
     detailTitle: 'Detalhes do pedido',
     activeFilters: 'Filtros ativos',
     removeFilter: 'Remover filtro {label}',
+    sentenceLead: 'Pedidos',
+    density: 'Densidade',
+    densityCompact: 'Compacta',
+    densityComfortable: 'Confortável',
   },
   myDemands: {
     title: 'Meus pedidos',

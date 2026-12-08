@@ -60,6 +60,16 @@ const en = {
     profile: 'Profile',
     admin: 'Administration',
     workspace: 'Workspace',
+    views: 'Views',
+  },
+  palette: {
+    title: 'Search and jump',
+    placeholder: 'Go to… or search requests',
+    empty: 'No matches',
+    searchFor: 'Search “{q}” in requests',
+    move: 'move',
+    open: 'open',
+    dismiss: 'close',
   },
   landing: {
     eyebrow: 'Private professional network · Invitation-only pilot',
@@ -388,6 +398,10 @@ const en = {
     detailTitle: 'Demand details',
     activeFilters: 'Active filters',
     removeFilter: 'Remove filter {label}',
+    sentenceLead: 'Requests',
+    density: 'Density',
+    densityCompact: 'Compact',
+    densityComfortable: 'Comfortable',
   },
   myDemands: {
     title: 'My demands',

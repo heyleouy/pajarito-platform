@@ -8,6 +8,7 @@ import Brand from '../components/Brand.astro';
 import Icon, { type IconName } from '../components/Icon.astro';
 import Toast from '../components/Toast.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
+import CommandPalette from '../components/CommandPalette.astro';
 import { initials } from '@pajarito/domain';
 import type { TKey } from '@pajarito/domain/i18n';
 
@@ -43,12 +44,31 @@ const mobileNav: { href: string; label: TKey; icon: IconName; match: RegExp; pub
   { href: '/app/profile', label: 'nav.profile', icon: 'user', match: /^\/app\/(profile|settings|team)|^\/admin/ },
 ];
 const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
+/** Saved views of the concept, mapped to existing Discover scope URLs (no new storage). */
+const scope = Astro.url.searchParams.get('scope') ?? 'active';
+const onDiscover = /^\/app\/discover\/?$/.test(path);
+const views = [
+  { href: '/app/discover', label: t('discover.scope.active'), current: onDiscover && scope === 'active' },
+  { href: '/app/discover?scope=historical', label: t('discover.scope.historical'), current: onDiscover && scope === 'historical' },
+  { href: '/app/discover?scope=all', label: t('discover.scope.all'), current: onDiscover && scope === 'all' },
+];
+const paletteItems = [
+  ...nav.map((n) => ({ href: n.href, label: t(n.label) })),
+  { href: '/app/demands/new', label: t('nav.publish') },
+  ...views.map((v) => ({ href: v.href, label: `${t('nav.discover')} · ${v.label}` })),
+  ...(viewer?.isAdmin ? [{ href: '/admin', label: t('nav.admin') }] : []),
+];
 ---
 
 <BaseLayout title={title}>
   <div class="pj-shell">
     <aside class="pj-sidebar" aria-label={t('common.primaryNav')}>
       <Brand href="/app" class="pj-sidebar__brand" />
+      <a class="pj-sidebar__search" href="/app/discover" data-open-dialog="palette" aria-haspopup="dialog" title={t('common.search')}>
+        <Icon name="search" />
+        <span class="pj-nav__label">{t('common.search')}</span>
+        <span class="pj-kbd-group" aria-hidden="true"><kbd class="pj-kbd">⌘</kbd><kbd class="pj-kbd">K</kbd></span>
+      </a>
       <nav class="pj-nav" aria-label={t('common.primaryNav')}>
         {
           nav.map((item) => (
@@ -60,6 +80,14 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
                   {item.count > 99 ? '99+' : item.count}
                 </span>
               ) : null}
+            </a>
+          ))
+        }
+        <span class="pj-nav__group-label">{t('nav.views')}</span>
+        {
+          views.map((v) => (
+            <a class="pj-nav__link pj-nav__link--view" href={v.href} aria-current={v.current ? 'page' : undefined} title={v.label}>
+              <span class="pj-nav__label">{v.label}</span>
             </a>
           ))
         }
@@ -155,6 +183,7 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
       }
     </nav>
   </div>
+  <CommandPalette items={paletteItems} />
   <Toast />
   <script src="../scripts/enhance.ts"></script>
 </BaseLayout>

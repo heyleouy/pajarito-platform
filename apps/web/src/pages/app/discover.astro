@@ -6,6 +6,7 @@
 import AppLayout from '../../layouts/AppLayout.astro';
 import Icon from '../../components/Icon.astro';
 import DemandCard from '../../components/DemandCard.astro';
+import DemandListHead from '../../components/DemandListHead.astro';
 import DemandSummary from '../../components/DemandSummary.astro';
 import FilterForm from '../../components/FilterForm.astro';
 import State from '../../components/State.astro';
@@ -46,6 +47,7 @@ selected ??= null;
 const count = activeFilterCount(f);
 const chips: { label: string; href: string }[] = [];
 const without = (o: Partial<SearchFilters>) => `/app/discover${toQueryString(f, { ...o, page: 1 })}`;
+if (f.q) chips.push({ label: `“${f.q}”`, href: without({ q: '' }) });
 if (f.scope !== 'active') chips.push({ label: t(`discover.scope.${f.scope}`), href: without({ scope: 'active' }) });
 for (const h of f.hood) chips.push({ label: h, href: without({ hood: f.hood.filter((x) => x !== h) }) });
 for (const p of f.type) chips.push({ label: t(`taxonomy.propertyType.${p}`), href: without({ type: f.type.filter((x) => x !== p) }) });
@@ -59,6 +61,9 @@ if (f.beds !== null)
 for (const p of f.purpose) chips.push({ label: t(`taxonomy.purpose.${p}`), href: without({ purpose: f.purpose.filter((x) => x !== p) }) });
 for (const p of f.stage) chips.push({ label: t(`taxonomy.stage.${p}`), href: without({ stage: f.stage.filter((x) => x !== p) }) });
 if (f.period !== 'any') chips.push({ label: t(`discover.period.${f.period}`), href: without({ period: 'any', from: null, to: null }) });
+const fragments = f.scope === 'active' ? [{ label: t('discover.scope.active'), href: null as string | null }, ...chips] : chips;
+const budgets = results.map((d) => Number(d.budget_max));
+const scale = budgets.length ? { min: Math.min(...budgets), max: Math.max(...budgets) } : undefined;
 ---
 
 <AppLayout title={t('nav.discover')} crumbs={[{ label: t('nav.discover') }]} wide>
@@ -66,6 +71,30 @@ if (f.period !== 'any') chips.push({ label: t(`discover.period.${f.period}`), hr
     <div>
       <h1 class="pj-h1">{t('discover.title')}</h1>
       <p>{t('discover.lead')}</p>
+    </div>
+    <div class="pj-row pj-page-head__tools" style="--pj-row-gap: var(--pj-space-3)">
+      <div class="pj-density" role="radiogroup" aria-label={t('discover.density')} data-density-toggle hidden>
+        <button type="button" role="radio" aria-checked="true" data-density="compact">{t('discover.densityCompact')}</button>
+        <button type="button" role="radio" aria-checked="false" data-density="comfortable">{t('discover.densityComfortable')}</button>
+      </div>
+      <form method="get" action="/app/discover" class="pj-row" style="--pj-row-gap: var(--pj-space-2)">
+        {
+          [...new URLSearchParams(toQueryString(f, { page: 1 }).slice(1))]
+            .filter(([k]) => k !== 'sort')
+            .map(([k, v]) => <input type="hidden" name={k} value={v} />)
+        }
+        <label class="pj-subtle" for="sort">{t('discover.sortLabel')}</label>
+        <select class="pj-select" id="sort" name="sort" data-autosubmit>
+          {
+            SORTS.filter((s) => s !== 'relevance' || f.q).map((s) => (
+              <option value={s} selected={f.sort === s}>
+                {t(`discover.sort.${s}`)}
+              </option>
+            ))
+          }
+        </select>
+        <noscript><button class="pj-btn pj-btn--sm" type="submit">{t('common.apply')}</button></noscript>
+      </form>
     </div>
   </div>
 
@@ -121,46 +150,37 @@ if (f.period !== 'any') chips.push({ label: t(`discover.period.${f.period}`), hr
 
     <section aria-labelledby="results-title">
       <div class="pj-results-head">
-        <h2 id="results-title" class="pj-h3" aria-live="polite">{failed ? t('discover.error.title') : t('discover.resultsCount', { count: total })}</h2>
-        <form method="get" action="/app/discover" class="pj-row" style="--pj-row-gap: var(--pj-space-2)">
+        <p class="pj-sentence" aria-label={t('discover.activeFilters')}>
+          {t('discover.sentenceLead')}
           {
-            [...new URLSearchParams(toQueryString(f, { page: 1 }).slice(1))]
-              .filter(([k]) => k !== 'sort')
-              .map(([k, v]) => <input type="hidden" name={k} value={v} />)
+            fragments.map((c, i) => (
+              <>
+                {i > 0 ? ', ' : ' '}
+                {c.href ? (
+                  <a class="pj-dotted" href={c.href} aria-label={t('discover.removeFilter', { label: c.label })}>
+                    {c.label}
+                  </a>
+                ) : (
+                  <b class="pj-dotted">{c.label}</b>
+                )}
+              </>
+            ))
           }
-          <label class="pj-subtle" for="sort">{t('discover.sortLabel')}</label>
-          <select class="pj-select" id="sort" name="sort" data-autosubmit>
-            {
-              SORTS.filter((s) => s !== 'relevance' || f.q).map((s) => (
-                <option value={s} selected={f.sort === s}>
-                  {t(`discover.sort.${s}`)}
-                </option>
-              ))
-            }
-          </select>
-          <noscript><button class="pj-btn pj-btn--sm" type="submit">{t('common.apply')}</button></noscript>
-        </form>
-      </div>
-
-      {
-        chips.length > 0 && (
-          <ul class="pj-chips" aria-label={t('discover.activeFilters')} style="margin-bottom: var(--pj-space-4)">
-            {chips.map((c) => (
-              <li>
-                <a class="pj-chip" href={c.href} aria-label={t('discover.removeFilter', { label: c.label })}>
-                  {c.label}
-                  <Icon name="x" size={14} />
+          {
+            chips.length > 0 && (
+              <>
+                {' · '}
+                <a class="pj-sentence__clear" href={`/app/discover${f.q ? `?q=${encodeURIComponent(f.q)}` : ''}`}>
+                  {t('common.clearAll')}
                 </a>
-              </li>
-            ))}
-            <li>
-              <a class="pj-chip pj-chip--ghost" href={`/app/discover${f.q ? `?q=${encodeURIComponent(f.q)}` : ''}`}>
-                {t('common.clearAll')}
-              </a>
-            </li>
-          </ul>
-        )
-      }
+              </>
+            )
+          }
+        </p>
+        <h2 id="results-title" class="pj-results-count pj-num" aria-live="polite">
+          {failed ? t('discover.error.title') : t('discover.resultsCount', { count: total })}
+        </h2>
+      </div>
 
       {
         failed ? (
@@ -183,10 +203,18 @@ if (f.period !== 'any') chips.push({ label: t(`discover.period.${f.period}`), hr
             </div>
           </State>
         ) : (
-          <div class="pj-discover-results" data-results>
+          <div class="pj-discover-results" data-results data-density="compact">
+            <DemandListHead />
             {results.map((d) => (
-              <DemandCard demand={d} current={selected?.id === d.id} />
+              <DemandCard demand={d} current={selected?.id === d.id} scale={scale} />
             ))}
+            <p class="pj-keys-hint" aria-hidden="true">
+              <>
+                <kbd class="pj-kbd">J</kbd>
+                <kbd class="pj-kbd">K</kbd>
+              </>{' '}
+              {t('palette.move')} <kbd class="pj-kbd">↵</kbd> {t('palette.open')} <kbd class="pj-kbd">esc</kbd> {t('palette.dismiss')}
+            </p>
           </div>
         )
       }
