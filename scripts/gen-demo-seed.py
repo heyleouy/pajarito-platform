@@ -16,6 +16,7 @@ Every person, organization, e-mail (.test) and project is invented. No phone num
 Demands and proposals go through the real RPCs, so the data obeys the app's business rules.
 """
 import collections
+import math
 import random
 from pathlib import Path
 
@@ -172,6 +173,15 @@ REQ = {
     ("house", "residence", "under_construction"): [
         "Interesa casa a estrenar en barrio abierto o privado, con entrega en el próximo año.",
     ],
+    # Investment groups in cities with more investors than investment entries in MIX buy finished stock to rent.
+    ("apartment", "investment", "ready"): [
+        "Inversor busca apartamentos terminados para renta inmediata, con buena demanda de alquiler y gastos comunes bajos.",
+        "Compra de unidades usadas en buen estado para alquilar a largo plazo, preferentemente con garaje.",
+    ],
+    ("house", "investment", "ready"): [
+        "Inversor busca casa en buen estado para alquilar a familias, en zona con demanda sostenida.",
+        "Interesa casa con potencial de reciclaje para poner en alquiler.",
+    ],
     ("land", "investment", None): ["Terreno apto para desarrollo de viviendas en régimen promovido."],
     ("building", "investment", "ready"): ["Edificio pequeño para reciclar y alquilar por unidades."],
 }
@@ -226,9 +236,18 @@ ages = ([rng.randint(1, 23) for _ in range(8)] + [rng.randint(25, 24 * 7 - 1) fo
         + [rng.randint(24 * 7 + 1, 24 * 40) for _ in range(28)])
 rng.shuffle(ages)
 demands = []
+def take_mix(city: str, category: str):
+    # Investment groups only publish investment demands; buyers' agents take residential ones while any are left.
+    # When a city runs out of investment entries, an investor's residential entry becomes an investment one.
+    want = "investment" if category == "investor" else "residence"
+    mix = MIX[city]
+    idx = next((i for i in range(len(mix) - 1, -1, -1) if mix[i][1] == want), len(mix) - 1)
+    ptype, purpose, stage = mix.pop(idx)
+    return (ptype, "investment", stage) if category == "investor" else (ptype, purpose, stage)
+
 for k, s in enumerate(seekers):
     city = s["demand_city"]
-    ptype, purpose, stage = MIX[city].pop()
+    ptype, purpose, stage = take_mix(city, s["category"])
     hood = pick_hood(city, ptype)
     lo, hi = price_range(hood, ptype, purpose)
     bmax = round_k(rng.uniform(lo, hi), 5000 if hi < 1000000 else 25000)
@@ -237,7 +256,10 @@ for k, s in enumerate(seekers):
     if purpose == "investment" and ptype == "apartment":
         beds = rng.choice([None, 1, 1, 2])
     req_key = (ptype, purpose, stage)
-    req = rng.choice(REQ_MALDONADO_LAND if (ptype == "land" and city == "Maldonado") else REQ[req_key])
+    options = REQ_MALDONADO_LAND if (ptype == "land" and city == "Maldonado") else REQ[req_key]
+    if s["category"] != "investor":
+        options = [r for r in options if not r.startswith("Inversor")] or options
+    req = rng.choice(options)
     demands.append({"n": k + 1, "owner": s, "city": city, "hood": hood, "ptype": ptype, "purpose": purpose, "stage": stage,
                     "bmin": bmin, "bmax": bmax, "beds": beds, "req": req, "hours_ago": ages[k]})
 
@@ -247,6 +269,8 @@ LAND_M2 = {"ultra": (3000, 10000), "luxury": (800, 3000)}
 
 def offer_text(d, o):
     price = round_k(d["bmax"] * rng.uniform(0.82, 1.0), 1000)
+    if d["bmin"]:
+        price = max(price, d["bmin"])
     tier = TIER_OF[d["hood"]]
     same_tier = [h for h in HOODS[d["city"]] if TIER_OF[h] == tier and (d["ptype"] != "land" or h not in NO_LAND)
                  and (d["ptype"] != "house" or h not in NO_HOUSE)]
@@ -278,7 +302,7 @@ def offer_text(d, o):
     if d["ptype"] == "land":
         area = rng.randint(*LAND_M2[tier]) if tier in LAND_M2 else rng.randint(400, 1500)
         use = "apto para vivienda unifamiliar" if d["city"] == "Maldonado" else "apto para viviendas promovidas"
-        return f"Terreno en {place} de {area} m2, frente de {rng.randint(12, 30)} metros, {use}. Precio {money(price)}."
+        return f"Terreno en {place} de {area} m2, frente de {round(math.sqrt(area) * rng.uniform(0.6, 1.2))} metros, {use}. Precio {money(price)}."
     return f"Edificio en {place} con {rng.randint(4, 9)} unidades para reciclar, {rng.randint(350, 900)} m2 construidos. Precio {money(price)}."
 
 offers = []  # (demand, offerer, text)
