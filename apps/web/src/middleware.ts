@@ -110,8 +110,13 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     if (url.pathname.startsWith('/admin') && !locals.viewer.isAdmin) {
       return new Response(null, { status: 404 });
     }
-    // Fire-and-forget activity marker (throttled in SQL to once per 10 minutes).
-    void locals.supabase.rpc('touch_last_seen');
+    // Activity marker (throttled in SQL to once per 10 minutes). The builder only sends when then() runs,
+    // and Workers cancels work left after the response unless it is handed to waitUntil.
+    const touch = Promise.resolve(locals.supabase.rpc('touch_last_seen')).then(
+      () => undefined,
+      () => undefined,
+    );
+    locals.runtime?.ctx.waitUntil(touch);
   }
 
   const response = await next();

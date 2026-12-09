@@ -32,6 +32,8 @@ declare global {
       t: T;
       flash: Flash | null;
       nonce: string;
+      /** Set by @astrojs/cloudflare on Workers; absent under astro dev (platformProxy is disabled). */
+      runtime?: { ctx: { waitUntil(promise: Promise<unknown>): void } };
     }
   }
 }
