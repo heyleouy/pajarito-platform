@@ -725,6 +725,7 @@ const zh = {
   mail: {
     invitation: {
       subject: '你受邀加入 pajarito 上的{organization}',
+      title: '你受邀加入 pajarito',
       greeting: '{name}，你好：',
       body: '你受邀以{role}身份加入 pajarito（房地产专业人士私密网络）上的{organization}。',
       cta: '接受邀请',

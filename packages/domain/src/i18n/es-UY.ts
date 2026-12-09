@@ -752,6 +752,7 @@ const es = {
   mail: {
     invitation: {
       subject: 'Te invitaron a {organization} en pajarito',
+      title: 'Te invitaron a pajarito',
       greeting: 'Hola, {name}:',
       body: 'Te invitaron a sumarte a {organization} en pajarito, la red privada de profesionales inmobiliarios, como {role}.',
       cta: 'Aceptar invitación',

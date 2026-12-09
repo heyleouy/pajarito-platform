@@ -7,3 +7,4 @@ apps/web/visual-qa
 apps/web/playwright-report
 apps/web/test-results
 .wrangler/
+supabase/templates
