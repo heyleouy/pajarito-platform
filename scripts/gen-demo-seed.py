@@ -7,12 +7,15 @@ Generates supabase/fixtures/demo.sql: an OPTIONAL, fictional demo marketplace fo
 
 Shape (see docs/DECISIONS.md, demo data):
   - 50 professionals looking for property (investors and buyers' agents), each publishing one demand:
-    35 in Montevideo, 15 in Ciudad de la Costa.
+    28 in Montevideo, 10 in Ciudad de la Costa, 12 in Maldonado (Punta del Este, La Barra, José Ignacio, ...).
   - 100 professionals offering property (developers, builders, agencies, architects).
-  - 150 offers, sent as proposals to matching demands: 100 in Montevideo, 50 in Ciudad de la Costa.
+  - 150 offers, sent as proposals to matching demands: 80 Montevideo, 30 Ciudad de la Costa, 40 Maldonado.
+  - Budgets follow a price tier per neighborhood (see TIER_OF and PRICE), in plausible 2026 USD.
+  - Publication times are relative to load time: at least 6 demands in the last 24 hours, 22 in the last 7 days.
 Every person, organization, e-mail (.test) and project is invented. No phone numbers.
 Demands and proposals go through the real RPCs, so the data obeys the app's business rules.
 """
+import collections
 import random
 from pathlib import Path
 
@@ -31,26 +34,68 @@ MVD = ["Pocitos", "Punta Carretas", "Carrasco", "Buceo", "Malvín", "Parque Batl
        "Tres Cruces", "La Blanqueada", "Prado", "Punta Gorda", "Parque Miramar", "Aguada", "Unión", "Palermo", "Barrio Sur"]
 COSTA = ["Solymar", "Lagomar", "El Pinar", "Shangrilá", "San José de Carrasco", "Lomas de Solymar", "Parque de Solymar",
          "Médanos de Solymar", "Colinas de Solymar", "Barra de Carrasco", "Montes de Solymar", "Parque Carrasco"]
+# City and neighborhood are free text in the app (demand form datalist), stored as typed. Maldonado is the department
+# seat and the city the demand form shows; Punta del Este zones carry their name in the neighborhood.
+MALDONADO = ["Península (Punta del Este)", "Playa Brava (Punta del Este)", "Playa Mansa (Punta del Este)",
+             "Aidy Grill (Punta del Este)", "San Rafael (Punta del Este)", "La Barra", "Manantiales", "José Ignacio",
+             "Pinares", "Maldonado Centro", "Piriápolis"]
+HOODS = {"Montevideo": MVD, "Ciudad de la Costa": COSTA, "Maldonado": MALDONADO}
+REGION = {"Montevideo": "Montevideo", "Ciudad de la Costa": "Ciudad de la Costa", "Maldonado": "Maldonado", "Punta del Este": "Maldonado"}
+
+# Price tier per neighborhood: ultra > luxury > premium > upper > mid > afford.
+TIER_OF = {
+    **{h: "premium" for h in ("Carrasco", "Punta Carretas", "Pocitos", "Punta Gorda")},
+    **{h: "mid" for h in ("Malvín", "Buceo", "Parque Rodó", "Parque Batlle", "Tres Cruces", "Parque Miramar")},
+    **{h: "afford" for h in ("Cordón", "Centro", "La Blanqueada", "Prado", "Aguada", "Unión", "Palermo", "Barrio Sur")},
+    **{h: "afford" for h in COSTA},
+    **{h: "mid" for h in ("El Pinar", "Parque Carrasco", "Barra de Carrasco", "San José de Carrasco")},
+    "José Ignacio": "ultra",
+    **{h: "luxury" for h in ("Península (Punta del Este)", "Playa Brava (Punta del Este)", "Playa Mansa (Punta del Este)",
+                              "La Barra", "Manantiales")},
+    **{h: "upper" for h in ("Aidy Grill (Punta del Este)", "San Rafael (Punta del Este)", "Pinares")},
+    "Maldonado Centro": "afford", "Piriápolis": "afford",
+}
+# Budget ranges (maximum, USD) per tier and kind of demand. Costa and Maldonado use their own rows for land and houses.
+PRICE = {
+    "ultra":   {"apt_inv": (300000, 800000), "apt_res": (350000, 900000), "house": (600000, 3000000), "land": (350000, 1800000), "building": (1500000, 2500000)},
+    "luxury":  {"apt_inv": (180000, 450000), "apt_res": (250000, 650000), "house": (450000, 1800000), "land": (250000, 900000), "building": (1000000, 2200000)},
+    "premium": {"apt_inv": (160000, 320000), "apt_res": (280000, 650000), "house": (500000, 1400000), "land": (300000, 800000), "building": (1000000, 2200000)},
+    "upper":   {"apt_inv": (130000, 260000), "apt_res": (170000, 380000), "house": (300000, 800000), "land": (120000, 450000), "building": (600000, 1200000)},
+    "mid":     {"apt_inv": (110000, 200000), "apt_res": (170000, 330000), "house": (280000, 620000), "land": (150000, 400000), "building": (600000, 1200000)},
+    "afford":  {"apt_inv": (90000, 140000), "apt_res": (110000, 220000), "house": (160000, 380000), "land": (60000, 250000), "building": (400000, 850000)},
+}
+# Property types that make no sense in a given neighborhood (no lots in the dense core, no apartments in rural zones).
+NO_LAND = {"Cordón", "Centro", "Tres Cruces", "Aguada", "Barrio Sur", "Parque Rodó", "Palermo", "Unión", "Península (Punta del Este)"}
+NO_HOUSE = {"Cordón", "Centro", "Tres Cruces", "Aguada", "Barrio Sur", "Península (Punta del Este)"}
+BUILDING_HOODS = {"Montevideo": ["Centro", "Cordón", "Barrio Sur", "Aguada", "Palermo", "Parque Rodó"], "Maldonado": ["Maldonado Centro", "Piriápolis"]}
+
+def short(hood: str) -> str:
+    return hood.split(" (")[0]
 
 # Invented organization names (no real companies).
 SEEKER_ORGS = [
-    ("Grupo Inversor Horizonte Sur", "investment_group"), ("Capital Rambla Inversiones", "investment_group"),
-    ("Fondo Ceibo Renta", "investment_group"), ("Inversiones Tres Puentes", "investment_group"),
-    ("Brújula Family Office", "investment_group"), ("Inmobiliaria Puerto Escondido", "agency"),
-    ("Agentes del Prado", "agency"), ("Casas & Familias Inmobiliaria", "agency"), ("Inmobiliaria Arenas Claras", "agency"),
-    ("Compradores Asociados", "agency"), ("Red Hogar Este", "agency"), ("Estudio Inmobiliario Ombú", "agency"),
+    ("Grupo Inversor Horizonte Sur", "investment_group", "Montevideo"), ("Capital Rambla Inversiones", "investment_group", "Montevideo"),
+    ("Fondo Ceibo Renta", "investment_group", "Montevideo"), ("Inversiones Tres Puentes", "investment_group", "Montevideo"),
+    ("Brújula Family Office", "investment_group", "Montevideo"), ("Inmobiliaria Puerto Escondido", "agency", "Punta del Este"),
+    ("Agentes del Prado", "agency", "Montevideo"), ("Casas & Familias Inmobiliaria", "agency", "Ciudad de la Costa"),
+    ("Inmobiliaria Arenas Claras", "agency", "Ciudad de la Costa"), ("Compradores Asociados", "agency", "Montevideo"),
+    ("Red Hogar Este", "agency", "Maldonado"), ("Estudio Inmobiliario Ombú", "agency", "Punta del Este"),
 ]
 OFFER_ORGS = [
-    ("Desarrollos Altamira", "developer"), ("Torres del Sur Desarrollos", "developer"), ("Nativa Desarrollos", "developer"),
-    ("Proyectos Bahía Clara", "developer"), ("Desarrollos Ceibal Norte", "developer"), ("Urbana Ocho Desarrollos", "developer"),
-    ("Desarrollos Lomas Verdes", "developer"), ("Costa Nueva Proyectos", "developer"), ("Médanos Desarrollos", "developer"),
-    ("Constructora Piedra Alta", "construction_company"), ("Obras del Litoral", "construction_company"),
-    ("Constructora Faro Blanco", "construction_company"), ("Constructora Arroyo Seco", "construction_company"),
-    ("Inmobiliaria Sur Profundo", "agency"), ("Inmobiliaria Brisa Marina", "agency"), ("Punto Norte Propiedades", "agency"),
-    ("Inmobiliaria Las Acacias", "agency"), ("Propiedades del Este Costero", "agency"), ("Inmobiliaria Pinar Alto", "agency"),
-    ("Inmobiliaria Rambla Clara", "agency"), ("Casa Lagomar Propiedades", "agency"), ("Solymar Hogares", "agency"),
-    ("Estudio Trama Arquitectura", "architecture_studio"), ("Estudio Patio Arquitectos", "architecture_studio"),
-    ("Taller Luz Sur", "architecture_studio"), ("Corredores Independientes Asociados", "independent"),
+    ("Desarrollos Altamira", "developer", "Montevideo"), ("Torres del Sur Desarrollos", "developer", "Montevideo"),
+    ("Nativa Desarrollos", "developer", "Montevideo"), ("Proyectos Bahía Clara", "developer", "Punta del Este"),
+    ("Desarrollos Ceibal Norte", "developer", "Montevideo"), ("Urbana Ocho Desarrollos", "developer", "Montevideo"),
+    ("Desarrollos Lomas Verdes", "developer", "Ciudad de la Costa"), ("Costa Nueva Proyectos", "developer", "Ciudad de la Costa"),
+    ("Médanos Desarrollos", "developer", "Ciudad de la Costa"),
+    ("Constructora Piedra Alta", "construction_company", "Montevideo"), ("Obras del Litoral", "construction_company", "Montevideo"),
+    ("Constructora Faro Blanco", "construction_company", "Punta del Este"), ("Constructora Arroyo Seco", "construction_company", "Montevideo"),
+    ("Inmobiliaria Sur Profundo", "agency", "Montevideo"), ("Inmobiliaria Brisa Marina", "agency", "Punta del Este"),
+    ("Punto Norte Propiedades", "agency", "Montevideo"), ("Inmobiliaria Las Acacias", "agency", "Montevideo"),
+    ("Propiedades del Este Costero", "agency", "Maldonado"), ("Inmobiliaria Pinar Alto", "agency", "Maldonado"),
+    ("Inmobiliaria Rambla Clara", "agency", "Montevideo"), ("Casa Lagomar Propiedades", "agency", "Ciudad de la Costa"),
+    ("Solymar Hogares", "agency", "Ciudad de la Costa"),
+    ("Estudio Trama Arquitectura", "architecture_studio", "Montevideo"), ("Estudio Patio Arquitectos", "architecture_studio", "Montevideo"),
+    ("Taller Luz Sur", "architecture_studio", "Maldonado"), ("Corredores Independientes Asociados", "independent", "Montevideo"),
 ]
 CATEGORY = {"investment_group": "investor", "agency": "real_estate_agency", "developer": "developer",
             "construction_company": "construction_company", "architecture_studio": "architect", "independent": "real_estate_agent"}
@@ -79,9 +124,8 @@ def person():
             return name
 
 orgs, people = [], []  # people: dict(id, name, email, org, role, category, headline, side)
-for i, (name, kind) in enumerate(SEEKER_ORGS + OFFER_ORGS, start=1):
-    orgs.append({"n": i, "name": name, "kind": kind, "side": "seek" if i <= len(SEEKER_ORGS) else "offer",
-                 "city": "Ciudad de la Costa" if any(w in name for w in ("Lagomar", "Solymar", "Pinar", "Médanos", "Costa", "Arenas")) else "Montevideo"})
+for i, (name, kind, city) in enumerate(SEEKER_ORGS + OFFER_ORGS, start=1):
+    orgs.append({"n": i, "name": name, "kind": kind, "side": "seek" if i <= len(SEEKER_ORGS) else "offer", "city": city})
 
 def add_people(side: str, count: int):
     pool = [o for o in orgs if o["side"] == side]
@@ -131,69 +175,122 @@ REQ = {
     ("land", "investment", None): ["Terreno apto para desarrollo de viviendas en régimen promovido."],
     ("building", "investment", "ready"): ["Edificio pequeño para reciclar y alquilar por unidades."],
 }
-mvd_mix = ([("apartment", "investment", "pre_construction")] * 14 + [("apartment", "residence", "ready")] * 9
-           + [("house", "residence", "ready")] * 8 + [("land", "investment", None)] * 2 + [("building", "investment", "ready")] * 2)
-costa_mix = ([("house", "residence", "ready")] * 8 + [("house", "residence", "under_construction")] * 3
-             + [("apartment", "investment", "pre_construction")] * 3 + [("land", "investment", None)] * 1)
-BUDGET = {
-    "apartment": {"investment": (95000, 240000), "residence": (160000, 450000)},
-    "house": {"residence": (180000, 750000)},
-    "land": {"investment": (150000, 600000)},
-    "building": {"investment": (500000, 1200000)},
+REQ_MALDONADO_LAND = ["Terreno para construir vivienda propia o desarrollo de pocas unidades, con servicios y buen acceso.",
+                      "Busca lote con frente amplio, apto para vivienda unifamiliar, cerca de la costa."]
+MIX = {
+    "Montevideo": ([("apartment", "investment", "pre_construction")] * 11 + [("apartment", "residence", "ready")] * 8
+                   + [("house", "residence", "ready")] * 6 + [("land", "investment", None)] * 2 + [("building", "investment", "ready")] * 1),
+    "Ciudad de la Costa": ([("house", "residence", "ready")] * 5 + [("house", "residence", "under_construction")] * 2
+                           + [("apartment", "investment", "pre_construction")] * 2 + [("land", "investment", None)] * 1),
+    "Maldonado": ([("apartment", "investment", "pre_construction")] * 4 + [("apartment", "residence", "ready")] * 2
+                  + [("house", "residence", "ready")] * 3 + [("house", "residence", "under_construction")] * 1
+                  + [("land", "investment", None)] * 2),
 }
-rng.shuffle(mvd_mix)
-rng.shuffle(costa_mix)
+for m in MIX.values():
+    rng.shuffle(m)
+
+def price_key(ptype: str, purpose: str) -> str:
+    return {"land": "land", "building": "building", "house": "house"}.get(ptype) or ("apt_inv" if purpose == "investment" else "apt_res")
+
+hood_use = collections.Counter()
+
+def pick_hood(city: str, ptype: str) -> str:
+    # Least-used eligible neighborhood first, so every neighborhood of a city shows up before one repeats.
+    if ptype == "building":
+        pool = BUILDING_HOODS[city]
+    else:
+        banned = NO_LAND if ptype == "land" else NO_HOUSE if ptype == "house" else set()
+        pool = [h for h in HOODS[city] if h not in banned]
+    least = min(hood_use[h] for h in pool)
+    hood = rng.choice([h for h in pool if hood_use[h] == least])
+    hood_use[hood] += 1
+    return hood
+
+def price_range(hood: str, ptype: str, purpose: str):
+    return PRICE[TIER_OF[hood]][price_key(ptype, purpose)]
+
+# Demand city follows the seeker's organization (Punta del Este counts as Maldonado); two Montevideo seekers fill Costa.
+def demand_city(s):
+    return REGION[s["city"]]
+by_city = {c: [s for s in seekers if demand_city(s) == c] for c in HOODS}
+for s in by_city["Montevideo"][-2:]:
+    s["demand_city"] = "Ciudad de la Costa"
+for c, ss in by_city.items():
+    for s in ss:
+        s.setdefault("demand_city", c)
+assert {c: sum(1 for s in seekers if s["demand_city"] == c) for c in HOODS} == {"Montevideo": 28, "Ciudad de la Costa": 10, "Maldonado": 12}
+
+# Publication ages in hours: 8 in the last 24 h (so "Nuevos en las últimas 24 h" is never empty), 14 more within 7 days,
+# the rest within 40 days. Times are relative to load time (now() - interval).
+ages = ([rng.randint(1, 23) for _ in range(8)] + [rng.randint(25, 24 * 7 - 1) for _ in range(14)]
+        + [rng.randint(24 * 7 + 1, 24 * 40) for _ in range(28)])
+rng.shuffle(ages)
 demands = []
 for k, s in enumerate(seekers):
-    city = "Montevideo" if k < 35 else "Ciudad de la Costa"
-    ptype, purpose, stage = (mvd_mix if k < 35 else costa_mix)[k if k < 35 else k - 35]
-    hood = rng.choice(MVD if city == "Montevideo" else COSTA)
-    lo, hi = BUDGET[ptype][purpose]
-    bmax = round_k(rng.uniform(lo, hi) * (0.75 if city != "Montevideo" and ptype != "house" else 1))
+    city = s["demand_city"]
+    ptype, purpose, stage = MIX[city].pop()
+    hood = pick_hood(city, ptype)
+    lo, hi = price_range(hood, ptype, purpose)
+    bmax = round_k(rng.uniform(lo, hi), 5000 if hi < 1000000 else 25000)
     bmin = round_k(bmax * rng.uniform(0.7, 0.9)) if rng.random() < 0.7 else None
     beds = None if ptype in ("land", "building") else rng.choice([1, 2, 2, 3] if ptype == "apartment" else [2, 3, 3, 4])
     if purpose == "investment" and ptype == "apartment":
         beds = rng.choice([None, 1, 1, 2])
+    req_key = (ptype, purpose, stage)
+    req = rng.choice(REQ_MALDONADO_LAND if (ptype == "land" and city == "Maldonado") else REQ[req_key])
     demands.append({"n": k + 1, "owner": s, "city": city, "hood": hood, "ptype": ptype, "purpose": purpose, "stage": stage,
-                    "bmin": bmin, "bmax": bmax, "beds": beds, "req": rng.choice(REQ[(ptype, purpose, stage)]),
-                    "hours_ago": rng.randint(2, 24 * 40)})
+                    "bmin": bmin, "bmax": bmax, "beds": beds, "req": req, "hours_ago": ages[k]})
 
 # ---------- Offers (150 proposals) ----------
+LOT = {"ultra": (2000, 8000), "luxury": (700, 2500), "upper": (500, 1500), "premium": (350, 800), "mid": (300, 700), "afford": (250, 600)}
+LAND_M2 = {"ultra": (3000, 10000), "luxury": (800, 3000)}
+
 def offer_text(d, o):
     price = round_k(d["bmax"] * rng.uniform(0.82, 1.0), 1000)
-    hood = d["hood"] if rng.random() < 0.6 else rng.choice(MVD if d["city"] == "Montevideo" else COSTA)
+    tier = TIER_OF[d["hood"]]
+    same_tier = [h for h in HOODS[d["city"]] if TIER_OF[h] == tier and (d["ptype"] != "land" or h not in NO_LAND)
+                 and (d["ptype"] != "house" or h not in NO_HOUSE)]
+    hood = d["hood"] if rng.random() < 0.6 or d["ptype"] == "building" else rng.choice(same_tier)
     beds = d["beds"] or rng.choice([1, 2, 3])
     m2 = {1: rng.randint(38, 55), 2: rng.randint(58, 85), 3: rng.randint(85, 130), 4: rng.randint(130, 220)}[min(beds, 4)]
-    name = f"{rng.choice(PROJECTS)} {hood}"
+    place = short(hood)
+    name = f"{rng.choice(PROJECTS)} {place}"
     cat = o["category"]
     if d["ptype"] == "apartment" and d["stage"] == "pre_construction":
-        return (f"Proyecto {name}, en pozo bajo vivienda promovida. Unidades de {beds} dormitorio{'s' if beds > 1 else ''} "
+        return (f"Proyecto {name}, en pozo{' bajo vivienda promovida' if d['city'] != 'Maldonado' else ', a minutos de la playa'}. Unidades de {beds} dormitorio{'s' if beds > 1 else ''} "
                 f"desde {money(price)}, {m2} m2. Entrega estimada {rng.choice(['2027', '2028'])}, plan de pagos en cuotas durante la obra. "
-                f"Renta estimada de {rng.choice(['5,2', '5,6', '6,1', '6,4'])} % anual.")
+                f"Renta estimada de {rng.choice(['5,2', '5,6', '6,1', '6,4']) if d['city'] != 'Maldonado' else rng.choice(['4,8', '5,2', '5,8'])} % anual.")
     if d["ptype"] == "apartment":
-        return (f"Apartamento en {hood} de {beds} dormitorio{'s' if beds > 1 else ''}, {m2} m2, "
-                f"{rng.choice(['con garaje', 'con balcón al frente', 'piso alto con vista', 'reciclado a nuevo'])}. "
+        extras = ['con garaje', 'con balcón al frente', 'piso alto con vista', 'reciclado a nuevo']
+        if d["city"] == "Maldonado":
+            extras = ['con garaje y piscina del edificio', 'con balcón al mar', 'piso alto con vista a la bahía', 'a estrenar, con amenities']
+        return (f"Apartamento en {place} de {beds} dormitorio{'s' if beds > 1 else ''}, {m2} m2, {rng.choice(extras)}. "
                 f"Valor {money(price)}. {'Lo comercializamos en exclusiva.' if cat in ('real_estate_agency', 'real_estate_agent') else 'Disponible para visitar esta semana.'}")
     if d["ptype"] == "house":
-        lot = rng.randint(300, 900) if d["city"] != "Montevideo" else rng.randint(250, 700)
+        lot = rng.randint(*LOT[tier])
         state = "a estrenar, entrega en seis meses" if d["stage"] == "under_construction" else rng.choice(["en excelente estado", "reciclada en 2024", "con piscina"])
-        return (f"Casa en {hood}, {beds} dormitorios, {m2 + 40} m2 en terreno de {lot} m2, {state}. "
-                f"{rng.choice(['Jardín con parrillero.', 'Garaje para dos autos.', 'A pocas cuadras de la playa.', 'Barrio tranquilo, cerca de colegios.'])} "
-                f"Precio {money(price)}.")
+        extras = ['Jardín con parrillero.', 'Garaje para dos autos.', 'Barrio tranquilo, cerca de colegios.']
+        if d["city"] != "Montevideo":
+            extras.append('A pocas cuadras de la playa.')
+        if tier in ("ultra", "luxury"):
+            extras = ['Entre pinos y a pocos minutos de la playa.', 'Parque arbolado y espacio para piscina.', 'Barrio con seguridad y acceso rápido a la ruta.']
+        return (f"Casa en {place}, {beds} dormitorios, {m2 + 40} m2 en terreno de {lot} m2, {state}. {rng.choice(extras)} Precio {money(price)}.")
     if d["ptype"] == "land":
-        return f"Terreno en {hood} de {rng.randint(400, 1500)} m2, frente de {rng.randint(12, 30)} metros, apto para viviendas promovidas. Precio {money(price)}."
-    return f"Edificio en {hood} con {rng.randint(4, 9)} unidades para reciclar, {rng.randint(350, 900)} m2 construidos. Precio {money(price)}."
+        area = rng.randint(*LAND_M2[tier]) if tier in LAND_M2 else rng.randint(400, 1500)
+        use = "apto para vivienda unifamiliar" if d["city"] == "Maldonado" else "apto para viviendas promovidas"
+        return f"Terreno en {place} de {area} m2, frente de {rng.randint(12, 30)} metros, {use}. Precio {money(price)}."
+    return f"Edificio en {place} con {rng.randint(4, 9)} unidades para reciclar, {rng.randint(350, 900)} m2 construidos. Precio {money(price)}."
 
 offers = []  # (demand, offerer, text)
 counts = {d["n"]: 0 for d in demands}
-# Every offerer publishes at least one offer; local organizations go first in their own city.
-slots = sorted(offerers, key=lambda o: o["city"] != "Ciudad de la Costa") + offerers[:50]
+# Every offerer publishes at least one offer (150 slots cover all 100 offerers); organizations local to a city go first.
+slots = list(offerers) + offerers[:50]
 taken = set()
-for city, total in (("Ciudad de la Costa", 50), ("Montevideo", 100)):
+for city, total in (("Ciudad de la Costa", 30), ("Maldonado", 40), ("Montevideo", 80)):
     city_demands = [d for d in demands if d["city"] == city]
     for _ in range(total):
         d = min(city_demands, key=lambda x: (counts[x["n"]], x["n"]))
-        o = next(o for o in slots if (d["n"], o["n"]) not in taken)
+        o = next(o for o in sorted(slots, key=lambda o: REGION[o["city"]] != city) if (d["n"], o["n"]) not in taken)
         slots.remove(o)
         taken.add((d["n"], o["n"]))
         offers.append((d, o, offer_text(d, o)))
@@ -215,7 +312,7 @@ w("-- pajarito DEMO DATA (optional, local demos only). FICTIONAL: people, organi
 w("-- projects are invented; there are no phone numbers. GENERATED by scripts/gen-demo-seed.py: edit the generator, not this file.")
 w("-- Load with `pnpm db:seed:demo` (needs SEED_DEMO_PASSWORD in .env). Not loaded by db:seed, db:reset or the test suites.")
 w(f"-- {len(seekers)} seekers · {len(offerers)} offerers · {len(demands)} demands · {len(offers)} offers "
-  f"({sum(1 for d, _, _ in offers if d['city'] == 'Montevideo')} Montevideo, {sum(1 for d, _, _ in offers if d['city'] != 'Montevideo')} Ciudad de la Costa).")
+  f"({', '.join(str(sum(1 for d, _, _ in offers if d['city'] == c)) + ' ' + c for c in HOODS)}).")
 w("\\set ON_ERROR_STOP on")
 w("select set_config('seed.demo_password', :'demo_password', false);")
 w("begin;")
