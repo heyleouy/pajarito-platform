@@ -1,6 +1,7 @@
 /** PKCE callback for password recovery links. Exchanges the one-time code for a session. */
 import type { APIRoute } from 'astro';
-import { safeNext, setFlash } from '../../lib/http';
+import { setFlash } from '../../lib/http';
+import { safeNext } from '../../lib/redirects';
 
 export const GET: APIRoute = async ({ url, locals, cookies, redirect }) => {
   const code = url.searchParams.get('code');

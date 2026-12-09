@@ -7,7 +7,8 @@
 import PublicLayout from '../layouts/PublicLayout.astro';
 import Icon from '../components/Icon.astro';
 import { isLocal } from '../lib/env';
-import { clientIp, readForm, safeNext, throttle } from '../lib/http';
+import { clientIp, readForm, throttle } from '../lib/http';
+import { safeNext } from '../lib/redirects';
 
 type Step = 'password' | 'code-email' | 'code-verify';
 const { t, supabase } = Astro.locals;

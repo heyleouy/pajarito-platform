@@ -2,7 +2,8 @@
 import type { APIRoute } from 'astro';
 import { THEMES, type ThemePref, type Locale } from '@pajarito/domain';
 import { isLocale } from '@pajarito/domain/i18n';
-import { readForm, safeNext } from '../../lib/http';
+import { readForm } from '../../lib/http';
+import { safeNext } from '../../lib/redirects';
 import { isLocal } from '../../lib/env';
 
 export const POST: APIRoute = async ({ request, cookies, locals, redirect }) => {

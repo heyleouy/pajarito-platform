@@ -1,4 +1,4 @@
-/** Request helpers: flash messages (post/redirect/get), form parsing, safe redirects, throttling. */
+/** Request helpers: flash messages (post/redirect/get), form parsing, throttling. */
 import type { AstroCookies } from 'astro';
 import { toErrorCode, type ErrorCode } from '@pajarito/domain';
 import type { Flash } from '../env';
@@ -26,12 +26,6 @@ export function flashError(cookies: AstroCookies, err: unknown): ErrorCode {
   const code = toErrorCode(err);
   setFlash(cookies, { type: 'error', key: `errors.codes.${code}` });
   return code;
-}
-
-/** Only same-site relative paths. Blocks protocol-relative and absolute URLs. */
-export function safeNext(value: FormDataEntryValue | string | null | undefined, fallback = '/app'): string {
-  const v = typeof value === 'string' ? value : '';
-  return v.startsWith('/') && !v.startsWith('//') && !v.startsWith('/\\') ? v : fallback;
 }
 
 export async function readForm(request: Request): Promise<FormData> {

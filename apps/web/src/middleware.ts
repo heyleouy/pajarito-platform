@@ -10,6 +10,7 @@ import { createT, isLocale, negotiateLocale } from '@pajarito/domain/i18n';
 import { createRequestClient } from './lib/supabase';
 import { takeFlash } from './lib/http';
 import { env, isLocal } from './lib/env';
+import { canonicalRedirect } from './lib/redirects';
 import { securityHeaders } from './lib/security';
 
 const PROTECTED = /^\/(app|admin)(\/|$)/;
@@ -39,6 +40,10 @@ function sameOrigin(request: Request, url: URL): boolean {
 
 export const onRequest = defineMiddleware(async (ctx, next) => {
   const { request, cookies, url, locals } = ctx;
+  if (!isLocal && SAFE_METHODS.has(request.method)) {
+    const to = canonicalRedirect(url, env.APP_URL);
+    if (to) return new Response(null, { status: 301, headers: { Location: to } });
+  }
   if (!SAFE_METHODS.has(request.method) && !sameOrigin(request, url)) {
     return new Response('Forbidden', { status: 403, headers: { 'content-type': 'text/plain', 'cache-control': 'no-store' } });
   }
