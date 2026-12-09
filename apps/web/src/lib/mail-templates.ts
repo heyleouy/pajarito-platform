@@ -195,6 +195,8 @@ export function renderInvitationMail(inv: InvitationMailInput, locale: Locale): 
  */
 const SLOGAN_ES = createT('es-UY')('brand.slogan');
 const URL_VAR = '{{ .ConfirmationURL }}';
+/** Recovery verifies the token hash on our own /auth/confirm, so the link works on any device (no PKCE cookie). */
+const RECOVERY_URL = '{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery';
 const FALLBACK_ES = 'Si el botón no funciona, copiá este enlace en tu navegador:';
 const IGNORE_ES = 'Si no lo pediste, ignorá este mensaje.';
 const SECURITY_ES = 'Si no fuiste vos, escribile ahora al equipo de pajarito para proteger tu cuenta.';
@@ -209,7 +211,7 @@ export interface SupabaseMail {
   enabled: boolean;
 }
 
-const linkMail = (kind: 'template', subject: string, title: string, intro: string, cta: string, notes: string[]): SupabaseMail => ({
+const linkMail = (kind: 'template', subject: string, title: string, intro: string, cta: string, notes: string[], href = URL_VAR): SupabaseMail => ({
   kind,
   subject,
   enabled: true,
@@ -217,9 +219,9 @@ const linkMail = (kind: 'template', subject: string, title: string, intro: strin
     lang: 'es-UY',
     title,
     paragraphs: [intro],
-    cta: { label: cta, href: URL_VAR },
+    cta: { label: cta, href },
     notes,
-    fallback: { label: FALLBACK_ES, href: URL_VAR },
+    fallback: { label: FALLBACK_ES, href },
     slogan: SLOGAN_ES,
   },
 });
@@ -239,6 +241,7 @@ export const supabaseMails = {
     'Recibimos un pedido para restablecer la contraseña de tu cuenta de pajarito. Tocá el botón para elegir una nueva.',
     'Elegir nueva contraseña',
     ['El enlace vence en 60 minutos y sirve una sola vez.', 'Si no lo pediste, ignorá este mensaje: tu contraseña actual sigue funcionando.'],
+    RECOVERY_URL,
   ),
   magic_link: {
     kind: 'template',

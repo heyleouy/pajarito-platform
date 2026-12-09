@@ -6,7 +6,7 @@
 flowchart TD
     L["/ landing"] --> LOGIN["/login"]
     L --> INV["/invite"]
-    LOGIN --> FP["/forgot-password"] --> CB["/auth/callback"] --> RP["/reset-password"]
+    LOGIN --> FP["/forgot-password"] --> CF["/auth/confirm"] --> RP["/reset-password"]
     LOGIN --> HOME["/app — Home"]
     INV --> HOME
     HOME --> DISC["/app/discover"]

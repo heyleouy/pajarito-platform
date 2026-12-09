@@ -24,6 +24,8 @@ mkdirSync(outDir, { recursive: true });
 
 const goVars: Record<string, string> = {
   ConfirmationURL: 'https://pajarito.uy/auth/confirm?token_hash=3f9c1a7e5b2d4c8a9e0f&type=recovery&next=%2Fnew-password',
+  SiteURL: 'https://pajarito.uy',
+  TokenHash: '3f9c1a7e5b2d4c8a9e0f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f',
   Token: '482913',
   Email: 'valentina@sosabentancor.uy',
   NewEmail: 'valentina@sbpropiedades.uy',

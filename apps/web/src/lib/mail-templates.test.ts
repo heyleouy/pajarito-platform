@@ -44,8 +44,9 @@ describe('supabase mail', () => {
     if (mail.kind === 'notification') expect(block).toContain(`enabled = ${mail.enabled}`);
   });
 
-  it('recovery keeps the Supabase link variable in the button and the fallback', () => {
+  it('recovery links to /auth/confirm with the token hash, not the PKCE confirmation URL', () => {
     const html = renderLayout(supabaseMails.recovery.layout);
-    expect(html.match(/\{\{ \.ConfirmationURL \}\}/g)!.length).toBeGreaterThanOrEqual(3);
+    expect(html).toContain('{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&#38;type=recovery');
+    expect(html).not.toContain('{{ .ConfirmationURL }}');
   });
 });
