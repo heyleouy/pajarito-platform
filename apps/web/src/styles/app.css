@@ -673,7 +673,7 @@ main:focus {
 }
 @media (max-width: 1023px) {
   .pj-two-col {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .pj-actions-bar {
@@ -1818,6 +1818,8 @@ main:focus {
   flex: none;
 }
 .pj-prop-demand__budget {
+  white-space: normal;
+  text-wrap: balance;
   font-family: var(--pj-font-brand);
   font-size: var(--pj-text-3xl);
   line-height: 1.1;
