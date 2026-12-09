@@ -4,6 +4,9 @@
   "main": "dist/_worker.js/index.js",
   "compatibility_date": "2026-12-09",
   "compatibility_flags": ["nodejs_compat"],
+  // esbuild's keepNames wraps every function and class in a call that redefines its name, also for
+  // closures created while rendering. Nothing reads those names; errors set theirs explicitly.
+  "keep_names": false,
   "assets": { "directory": "./dist", "binding": "ASSETS" },
   "routes": [
     { "pattern": "pajarito.uy", "custom_domain": true },
