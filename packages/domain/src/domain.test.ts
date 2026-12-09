@@ -3,7 +3,7 @@ import {
   activeFilterCount,
   availableActions,
   containsContactInfo,
-  dayGroup,
+  groupByDay,
   demandInput,
   fieldErrors,
   formatBudget,
@@ -252,10 +252,15 @@ describe('formatting and errors', () => {
 
   it('groups by calendar day in Uruguay time', () => {
     const now = new Date('2026-12-09T13:00:00Z');
-    expect(dayGroup('2026-12-09T01:00:00Z', now)).toBe('yesterday');
-    expect(dayGroup('2026-12-09T03:30:00Z', now)).toBe('today');
-    expect(dayGroup('2026-12-03T12:00:00Z', now)).toBe('week');
-    expect(dayGroup('2026-12-01T12:00:00Z', now)).toBe('earlier');
+    // 01:00 UTC is 22:00 of the previous day in Uruguay.
+    const rows = ['2026-12-01T12:00:00Z', '2026-12-09T01:00:00Z', '2026-12-09T03:30:00Z', '2026-12-03T12:00:00Z', '2026-12-09T12:59:00Z'];
+    expect(groupByDay(rows, (r) => r, now)).toEqual([
+      { key: 'today', items: ['2026-12-09T03:30:00Z', '2026-12-09T12:59:00Z'] },
+      { key: 'yesterday', items: ['2026-12-09T01:00:00Z'] },
+      { key: 'week', items: ['2026-12-03T12:00:00Z'] },
+      { key: 'earlier', items: ['2026-12-01T12:00:00Z'] },
+    ]);
+    expect(groupByDay([], (r) => r, now)).toEqual([]);
   });
 
   it('maps database error messages to stable codes', () => {

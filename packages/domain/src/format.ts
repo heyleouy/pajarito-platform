@@ -46,12 +46,23 @@ export function formatDateTime(value: string | Date | null | undefined, locale: 
   return formatDate(value, locale, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-const dayKey = (d: Date) => dateTimeFormat('en-CA', { timeZone: 'America/Montevideo' }).format(d);
-export type DayGroup = 'today' | 'yesterday' | 'week' | 'earlier';
-/** Calendar-day bucket in Uruguay time, the zone formatDate prints in. */
-export function dayGroup(value: string | Date, now: Date = new Date()): DayGroup {
-  const days = Math.round((Date.parse(dayKey(now)) - Date.parse(dayKey(new Date(value)))) / 86_400_000);
-  return days <= 0 ? 'today' : days === 1 ? 'yesterday' : days <= 6 ? 'week' : 'earlier';
+const uruguayDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Montevideo' });
+/** Midnight of the value's calendar day in Uruguay time, the zone formatDate prints in, as a UTC timestamp. */
+const dayStart = (value: string | Date) => Date.parse(uruguayDay.format(new Date(value)));
+export const DAY_GROUPS = ['today', 'yesterday', 'week', 'earlier'] as const;
+export type DayGroup = (typeof DAY_GROUPS)[number];
+/**
+ * Splits rows into calendar-day groups in Uruguay time. Groups come in DAY_GROUPS order, rows keep
+ * their order, and empty groups are left out.
+ */
+export function groupByDay<T>(rows: readonly T[], at: (row: T) => string | Date, now: Date = new Date()): { key: DayGroup; items: T[] }[] {
+  const today = dayStart(now);
+  const groups: Record<DayGroup, T[]> = { today: [], yesterday: [], week: [], earlier: [] };
+  for (const row of rows) {
+    const days = Math.round((today - dayStart(at(row))) / 86_400_000);
+    groups[days <= 0 ? 'today' : days === 1 ? 'yesterday' : days <= 6 ? 'week' : 'earlier'].push(row);
+  }
+  return DAY_GROUPS.map((key) => ({ key, items: groups[key] })).filter((g) => g.items.length > 0);
 }
 
 /** "hace 3 horas", "3 hours ago", "há 3 horas", "3小时前". */

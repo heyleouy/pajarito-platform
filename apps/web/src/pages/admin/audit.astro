@@ -1,7 +1,7 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import Icon, { type IconName } from '../../components/Icon.astro';
-import { dayGroup, formatDate, isAuditAction, isAuditEntity } from '@pajarito/domain';
+import { formatDate, groupByDay, isAuditAction, isAuditEntity } from '@pajarito/domain';
 import { db } from '../../lib/data';
 
 const { t, locale, supabase } = Astro.locals;
@@ -11,15 +11,14 @@ const events = await db.admin.audit(supabase, action);
 const actionLabel = (a: string) => (isAuditAction(a) ? t.dyn(`taxonomy.auditAction.${a}`) : a);
 const entityLabel = (e: string) => (isAuditEntity(e) ? t.dyn(`taxonomy.auditEntity.${e}`) : e);
 // Filter options: actions present in the log, sorted by their human label.
-const actions = [...new Set((await db.admin.audit(supabase, null)).map((e) => e.action))].sort((x, y) => actionLabel(x).localeCompare(actionLabel(y), locale));
+const allEvents = action === null ? events : await db.admin.audit(supabase, null);
+const actions = [...new Set(allEvents.map((e) => e.action))].sort((x, y) => actionLabel(x).localeCompare(actionLabel(y), locale));
 const meta = (m: Record<string, unknown>) =>
   Object.entries(m)
     .map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`)
     .join(' · ');
 const clock = (iso: string) => formatDate(iso, locale, { hour: '2-digit', minute: '2-digit' });
-const groups = (['today', 'yesterday', 'week', 'earlier'] as const)
-  .map((key) => ({ key, items: events.filter((e) => dayGroup(e.created_at) === key) }))
-  .filter((g) => g.items.length > 0);
+const groups = groupByDay(events, (e) => e.created_at);
 const iconFor = (a: string): IconName => {
   const kind = a.split('.')[0];
   if (kind === 'contact') return 'link';
