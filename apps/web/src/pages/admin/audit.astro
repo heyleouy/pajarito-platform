@@ -1,7 +1,7 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import Icon, { type IconName } from '../../components/Icon.astro';
-import { formatDate, isAuditAction, isAuditEntity } from '@pajarito/domain';
+import { dayGroup, formatDate, isAuditAction, isAuditEntity } from '@pajarito/domain';
 import { db } from '../../lib/data';
 
 const { t, locale, supabase } = Astro.locals;
@@ -17,13 +17,6 @@ const meta = (m: Record<string, unknown>) =>
     .map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`)
     .join(' · ');
 const clock = (iso: string) => formatDate(iso, locale, { hour: '2-digit', minute: '2-digit' });
-const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-const DAY = 86_400_000;
-const today0 = dayStart(new Date());
-const dayGroup = (iso: string) => {
-  const age = today0 - dayStart(new Date(iso));
-  return age <= 0 ? 'today' : age <= DAY ? 'yesterday' : age <= 6 * DAY ? 'week' : 'earlier';
-};
 const groups = (['today', 'yesterday', 'week', 'earlier'] as const)
   .map((key) => ({ key, items: events.filter((e) => dayGroup(e.created_at) === key) }))
   .filter((g) => g.items.length > 0);

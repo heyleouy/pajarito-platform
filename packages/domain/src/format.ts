@@ -29,6 +29,14 @@ export function formatDateTime(value: string | Date | null | undefined, locale: 
   return formatDate(value, locale, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
+const dayKey = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Montevideo' }).format(d);
+export type DayGroup = 'today' | 'yesterday' | 'week' | 'earlier';
+/** Calendar-day bucket in Uruguay time, the zone formatDate prints in. */
+export function dayGroup(value: string | Date, now: Date = new Date()): DayGroup {
+  const days = Math.round((Date.parse(dayKey(now)) - Date.parse(dayKey(new Date(value)))) / 86_400_000);
+  return days <= 0 ? 'today' : days === 1 ? 'yesterday' : days <= 6 ? 'week' : 'earlier';
+}
+
 /** "hace 3 horas", "3 hours ago", "há 3 horas", "3小时前". */
 export function formatRelative(value: string | Date, locale: Locale, now: Date = new Date()): string {
   const diff = (new Date(value).getTime() - now.getTime()) / 1000;

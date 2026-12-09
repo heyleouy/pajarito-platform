@@ -3,6 +3,7 @@ import {
   activeFilterCount,
   availableActions,
   containsContactInfo,
+  dayGroup,
   demandInput,
   fieldErrors,
   formatBudget,
@@ -247,6 +248,14 @@ describe('formatting and errors', () => {
     expect(formatMoney(300000, 'USD', 'en-US')).toBe('USD 300,000');
     expect(formatBudget(250000, 300000, 'USD', 'es-UY', 'Hasta')).toBe('USD 250.000 – 300.000');
     expect(formatBudget(null, 300000, 'USD', 'es-UY', 'Hasta')).toBe('USD 300.000');
+  });
+
+  it('groups by calendar day in Uruguay time', () => {
+    const now = new Date('2026-12-09T13:00:00Z');
+    expect(dayGroup('2026-12-09T01:00:00Z', now)).toBe('yesterday');
+    expect(dayGroup('2026-12-09T03:30:00Z', now)).toBe('today');
+    expect(dayGroup('2026-12-03T12:00:00Z', now)).toBe('week');
+    expect(dayGroup('2026-12-01T12:00:00Z', now)).toBe('earlier');
   });
 
   it('maps database error messages to stable codes', () => {
