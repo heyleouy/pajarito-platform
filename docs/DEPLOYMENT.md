@@ -64,7 +64,7 @@ Every data set is applied with `psql`, not by `supabase db reset`, because `[db.
 | `pnpm dev`                  | Design-system build, then `astro dev --port 4400 --host 127.0.0.1` in `apps/web`       |
 | `pnpm build`                | Design-system build, then `astro build`                                                |
 | `pnpm preview`              | `wrangler dev` on the built Worker (`HOST`, `PORT`, `APP_URL` env; reads `../../.env`) |
-| `pnpm deploy`               | `pnpm build && wrangler deploy` in `apps/web` (operator only)                          |
+| `pnpm run deploy`           | Build, `.env` bundle guard, `wrangler deploy` in `apps/web` (operator only)            |
 | `pnpm db:start` / `db:stop` | `supabase start` / `supabase stop`                                                     |
 | `pnpm db:reset`             | `supabase db reset && pnpm db:seed`                                                    |
 | `pnpm db:seed`              | `./scripts/db-seed.sh` (super admin from `.env`)                                       |
@@ -112,6 +112,7 @@ Deploy, run from `apps/web` by the operator (needs `wrangler login` on the accou
 ```sh
 cd apps/web
 pnpm build                       # builds the design system, then the Worker
+node scripts/assert-no-inlined-env.mjs   # fails if a local .env value is in dist/
 pnpm exec wrangler deploy --dry-run   # optional: checks bundling only
 # First deploy: create the Worker before setting secrets
 pnpm exec wrangler deploy
@@ -124,6 +125,8 @@ done
 Values for the demo: `APP_URL=https://pajarito.uy`, `PAJARITO_ENV=pilot` (non-local enables `Secure` cookies and HSTS), `MAIL_FROM` a sender on a domain verified in Resend. Leave `MAIL_UI_URL`, `TRUST_PROXY`, `DATABASE_URL` and `SEED_*` unset: the first is local-only, and the client address comes from Cloudflare. `wrangler secret put` deploys a new version at once, so the app returns 500 until the required three Supabase variables and `APP_URL` exist. To stage them without a rollout, use `wrangler versions secret put`.
 
 Custom domains: `custom_domain: true` makes `wrangler deploy` create the DNS records and certificates for `pajarito.uy` and `www.pajarito.uy`. The zone must be on the same Cloudflare account, and no existing DNS record may use either hostname, or the deploy fails. Add `https://pajarito.uy/auth/callback` to the Supabase Auth redirect URLs and set the Supabase Site URL to `https://pajarito.uy`.
+
+`pnpm run deploy` runs the build, the guard and `wrangler deploy` in one step. Plain `pnpm deploy` is pnpm's own workspace command and does not run the script.
 
 Limits: the free plan allows 3 MiB compressed per Worker (the build is about 0.45 MiB gzip). The in-memory throttle in `lib/http.ts` is per isolate, so on Workers it is a best-effort brake, not a global limit.
 

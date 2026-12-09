@@ -15,7 +15,7 @@ import { securityHeaders } from './lib/security';
 
 const PROTECTED = /^\/(app|admin)(\/|$)/;
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
-const NO_SESSION = /^\/(_astro|_image|@|node_modules)|^\/api\/health$/;
+const NO_SESSION = /^\/(_astro|_image|@|node_modules)|^\/api\/health$|^\/favicon\.ico$/;
 
 /**
  * CSRF guard for every state-changing request (forms, API). Requires the request to come

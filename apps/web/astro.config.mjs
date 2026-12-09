@@ -14,7 +14,7 @@ if (process.argv[2] === 'dev') {
 
 export default defineConfig({
   output: 'server',
-  adapter: cloudflare({ platformProxy: { enabled: false } }),
+  adapter: cloudflare({ platformProxy: { enabled: false }, imageService: 'passthrough' }),
   server: { host: '127.0.0.1', port: 4400 },
   // Rejects cross-origin form POSTs (CSRF) for every on-demand route.
   // CSRF is enforced by our own same-origin guard in src/middleware.ts (identical in dev and prod,
