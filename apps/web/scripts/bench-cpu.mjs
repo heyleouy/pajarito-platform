@@ -63,8 +63,11 @@ if (args[0] === '--compare') {
     );
   }
   for (const kind of ['warm', 'first', 'cold']) {
-    const med = (r) => ms(median(r.pages.filter((p) => p[kind]).map((p) => p[kind].p50)));
-    print(`${kind} p50, median across pages: ${med(a)} -> ${med(b)}`);
+    const of = (r, f) => r.pages.filter((p) => p[kind]).map((p) => p[kind][f]);
+    const mean = (xs) => ms(xs.reduce((x, y) => x + y, 0) / xs.length);
+    print(
+      `${kind}: median page p50 ${ms(median(of(a, 'p50')))} -> ${ms(median(of(b, 'p50')))}, mean of all pages ${mean(of(a, 'mean'))} -> ${mean(of(b, 'mean'))}, of which GC ${mean(of(a, 'gc'))} -> ${mean(of(b, 'gc'))}`,
+    );
   }
   process.exit(0);
 }
@@ -255,12 +258,14 @@ const pages = [
 
 const stats = (samples) => {
   const cpu = samples.map((s) => s.cpu);
+  const sum = (xs) => xs.reduce((a, b) => a + b, 0);
+  // gc is a mean: a major collection lands on few requests, so a median would hide it.
   return {
     p50: median(cpu),
     max: Math.max(...cpu),
     min: Math.min(...cpu),
-    gc: median(samples.map((s) => s.gc)),
-    program: median(samples.map((s) => s.program)),
+    mean: sum(cpu) / cpu.length,
+    gc: sum(samples.map((s) => s.gc)) / cpu.length,
     n: cpu.length,
   };
 };
@@ -339,8 +344,12 @@ for (const p of pages) {
   }
 }
 for (const kind of ['warm', 'first', 'cold']) {
-  const all = result.pages.filter((p) => p[kind]).map((p) => p[kind].p50);
-  if (all.length) print(`${kind === 'warm' ? '\n' : ''}${kind} p50 across pages: median ${ms(median(all))}, worst ${ms(Math.max(...all))}`);
+  const of = (f) => result.pages.filter((p) => p[kind]).map((p) => p[kind][f]);
+  const mean = (xs) => ms(xs.reduce((x, y) => x + y, 0) / xs.length);
+  if (of('p50').length)
+    print(
+      `${kind === 'warm' ? '\n' : ''}${kind}: median page p50 ${ms(median(of('p50')))}, worst page p50 ${ms(Math.max(...of('p50')))}, mean of all pages ${mean(of('mean'))} (GC ${mean(of('gc'))})`,
+    );
 }
 
 // Cross-check without the profiler: CPU time of the workerd process that runs the Worker, per request.

@@ -1,7 +1,7 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import Icon from '../../components/Icon.astro';
-import { formatDate, formatRelative, isAuditAction } from '@pajarito/domain';
+import { formatDate, formatRelative, isAuditAction, numberFormat } from '@pajarito/domain';
 import { db } from '../../lib/data';
 
 const { t, locale, supabase } = Astro.locals;
@@ -12,9 +12,9 @@ const clock = (iso: string) => formatDate(iso, locale, { hour: '2-digit', minute
 const actionLabel = (a: string) => (isAuditAction(a) ? t.dyn(`taxonomy.auditAction.${a}`) : a);
 const tot = m.totals;
 const pct = (v: number | null | undefined) =>
-  v === null || v === undefined ? '—' : new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(Number(v));
+  v === null || v === undefined ? '—' : numberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(Number(v));
 const num = (v: number | null | undefined, digits = 0) =>
-  v === null || v === undefined ? '—' : new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(Number(v));
+  v === null || v === undefined ? '—' : numberFormat(locale, { maximumFractionDigits: digits }).format(Number(v));
 const hours = (v: number | null | undefined) => (v === null || v === undefined ? '—' : t('admin.metrics.hours', { value: num(v, 1) }));
 const cards = [
   { label: t('admin.metrics.professionals'), value: num(tot.professionals) },

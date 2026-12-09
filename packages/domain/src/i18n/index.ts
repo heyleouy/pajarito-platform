@@ -68,11 +68,17 @@ export function negotiateLocale(header: string | null | undefined): Locale {
   return DEFAULT_LOCALE;
 }
 
-export function createT(locale: Locale) {
+function buildT(locale: Locale) {
   const dict = dictionaries[locale];
   const plural = new Intl.PluralRules(locale);
+  /** Resolved nodes by key. Only keys that exist are kept, so the size is bounded by the dictionary. */
+  const resolved = new Map<string, unknown>();
   function t(key: TKey, params?: Params): string {
-    const node = lookup(dict, key) ?? lookup(dictionaries[DEFAULT_LOCALE], key);
+    let node = resolved.get(key);
+    if (node === undefined) {
+      node = lookup(dict, key) ?? lookup(dictionaries[DEFAULT_LOCALE], key);
+      if (node !== undefined) resolved.set(key, node);
+    }
     if (typeof node === 'string') return interpolate(node, params);
     if (isPluralNode(node)) {
       const forms = node;
@@ -91,4 +97,12 @@ export function createT(locale: Locale) {
   t.locale = locale;
   return t;
 }
-export type T = ReturnType<typeof createT>;
+export type T = ReturnType<typeof buildT>;
+
+const translators = new Map<Locale, T>();
+/** The translator for a locale. It depends on the locale alone, so one instance serves every request. */
+export function createT(locale: Locale): T {
+  let t = translators.get(locale);
+  if (!t) translators.set(locale, (t = buildT(locale)));
+  return t;
+}

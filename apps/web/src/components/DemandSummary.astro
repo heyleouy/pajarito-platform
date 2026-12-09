@@ -3,7 +3,7 @@
 import { typeIcon } from '../lib/type-icons';
 import Icon from './Icon.astro';
 import StatusBadge from './StatusBadge.astro';
-import { demandRef, formatDate, formatMoney } from '@pajarito/domain';
+import { demandRef, formatDate, formatMoney, numberFormat } from '@pajarito/domain';
 import type { DemandCard } from '../lib/data';
 
 interface Props {
@@ -21,7 +21,7 @@ const beds =
         ? t('demand.bedroomsPlus', { count: d.bedrooms_min })
         : t('demand.bedrooms', { count: d.bedrooms_min });
 const ranged = d.budget_min !== null && Number(d.budget_min) > 0 && Number(d.budget_min) !== Number(d.budget_max);
-const money = (n: number | string) => new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Number(n));
+const money = (n: number | string) => numberFormat(locale, { maximumFractionDigits: 0 }).format(Number(n));
 const title = t('demand.detailTitle', { type: t.dyn(`taxonomy.propertyType.${d.property_type}`), neighborhood: d.neighborhood });
 const facts = [
   { icon: 'shopping-bag' as const, label: t('demand.fields.operation'), value: t.dyn('taxonomy.operation.purchase') },

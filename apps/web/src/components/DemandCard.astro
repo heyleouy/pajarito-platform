@@ -5,7 +5,7 @@
  */
 import { typeIcon } from '../lib/type-icons';
 import Icon from './Icon.astro';
-import { demandRef, formatMoney, formatRelative, formatDate } from '@pajarito/domain';
+import { demandRef, formatMoney, formatRelative, formatDate, numberFormat } from '@pajarito/domain';
 import type { DemandCard } from '../lib/data';
 
 interface Props {
@@ -27,7 +27,7 @@ const beds =
       : d.bedrooms_min >= 4
         ? t('demand.bedroomsPlus', { count: d.bedrooms_min })
         : t('demand.bedrooms', { count: d.bedrooms_min });
-const money = (n: number | string) => new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Number(n));
+const money = (n: number | string) => numberFormat(locale, { maximumFractionDigits: 0 }).format(Number(n));
 const ranged = d.budget_min !== null && Number(d.budget_min) > 0 && Number(d.budget_min) !== Number(d.budget_max);
 const status = historical || d.status === 'draft' ? t.dyn(`taxonomy.demandStatus.${d.status}`) : null;
 const statusTone = historical || d.status === 'draft' ? (d.status === 'draft' ? 'warn' : 'muted') : null;
