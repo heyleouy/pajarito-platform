@@ -24,7 +24,8 @@ interface Preview {
 }
 
 const { t, supabase, locale, viewer } = Astro.locals;
-if (viewer?.status === 'active') return Astro.redirect('/app', 303);
+const signedIn = viewer?.status === 'active';
+if (signedIn && Astro.request.method === 'POST') return Astro.redirect('/app', 303);
 
 const schema = z
   .object({
@@ -94,6 +95,8 @@ if (Astro.request.method === 'POST') {
 }
 
 const invitation = await preview(token);
+// Signed in with another account: say so and offer to sign out, instead of dropping the link silently.
+if (signedIn && !invitation) return Astro.redirect('/app', 303);
 Astro.response.headers.set('Cache-Control', 'no-store');
 Astro.response.headers.set('Referrer-Policy', 'no-referrer');
 const field = (name: string) => ({
@@ -132,75 +135,95 @@ const field = (name: string) => ({
             <dt>{t('admin.invitations.expires')}</dt>
             <dd>{formatDate(invitation.expires_at, locale)}</dd>
           </dl>
-          {formError && (
-            <div class="pj-notice pj-notice--danger" role="alert">
-              <Icon name="circle-alert" />
-              <span>{t(`errors.codes.${formError}` as TKey)}</span>
+          {signedIn ? (
+            <div class="pj-stack">
+              <div class="pj-notice pj-notice--info" role="status">
+                <Icon name="info" />
+                <span>{t('invite.signedInAs', { email: viewer?.email ?? '' })}</span>
+              </div>
+              <form method="post" action="/logout">
+                <input type="hidden" name="next" value={`/invite?token=${encodeURIComponent(token)}`} />
+                <button class="pj-btn pj-btn--primary pj-btn--block" type="submit">
+                  {t('invite.signOutToAccept')}
+                </button>
+              </form>
+              <a class="pj-btn pj-btn--ghost pj-btn--block" href="/app">
+                {t('invite.stayIn')}
+              </a>
             </div>
-          )}
-          <form method="post" class="pj-stack" novalidate>
-            <input type="hidden" name="token" value={token} />
-            <input type="email" name="username" autocomplete="username" value={invitation.email} hidden readonly />
-            <div class="pj-field">
-              <label class="pj-label" for="display_name">
-                {t('invite.displayName')}
-              </label>
-              <input
-                class="pj-input"
-                {...field('display_name')}
-                required
-                maxlength="80"
-                autocomplete="name"
-                value={values.display_name ?? invitation.display_name}
-              />
-              <FormError id="display_name-error" code={errors.display_name} />
-            </div>
-            <div class="pj-field">
-              <label class="pj-label" for="password">
-                {t('invite.password')}
-              </label>
-              <input
-                class="pj-input"
-                {...field('password')}
-                type="password"
-                required
-                autocomplete="new-password"
-                aria-describedby={errors.password ? 'password-error' : 'password-hint'}
-              />
-              <p class="pj-hint" id="password-hint">
-                {t('auth.passwordHint')}
-              </p>
-              <FormError id="password-error" code={errors.password} />
-            </div>
-            <div class="pj-field">
-              <label class="pj-label" for="password_confirm">
-                {t('invite.passwordConfirm')}
-              </label>
-              <input class="pj-input" {...field('password_confirm')} type="password" required autocomplete="new-password" />
-              {errors.password_confirm && (
-                <p class="pj-error-text" id="password_confirm-error">
-                  <Icon name="circle-alert" size={14} />
-                  {t('invite.passwordMismatch')}
-                </p>
+          ) : (
+            <>
+              {formError && (
+                <div class="pj-notice pj-notice--danger" role="alert">
+                  <Icon name="circle-alert" />
+                  <span>{t(`errors.codes.${formError}` as TKey)}</span>
+                </div>
               )}
-            </div>
-            <div class="pj-field">
-              <label class="pj-check">
-                <input
-                  type="checkbox"
-                  name="terms"
-                  required
-                  aria-invalid={errors.terms ? 'true' : undefined}
-                  aria-describedby={errors.terms ? 'terms-error' : undefined}
-                />
-                <span>{t('invite.acceptTerms')}</span>
-              </label>
-              <FormError id="terms-error" code={errors.terms} />
-            </div>
-            <button class="pj-btn pj-btn--primary pj-btn--block" type="submit">
-              {t('invite.acceptSubmit')}
-            </button>
-          </form>
+              <form method="post" class="pj-stack" novalidate>
+                <input type="hidden" name="token" value={token} />
+                <input type="email" name="username" autocomplete="username" value={invitation.email} hidden readonly />
+                <div class="pj-field">
+                  <label class="pj-label" for="display_name">
+                    {t('invite.displayName')}
+                  </label>
+                  <input
+                    class="pj-input"
+                    {...field('display_name')}
+                    required
+                    maxlength="80"
+                    autocomplete="name"
+                    value={values.display_name ?? invitation.display_name}
+                  />
+                  <FormError id="display_name-error" code={errors.display_name} />
+                </div>
+                <div class="pj-field">
+                  <label class="pj-label" for="password">
+                    {t('invite.password')}
+                  </label>
+                  <input
+                    class="pj-input"
+                    {...field('password')}
+                    type="password"
+                    required
+                    autocomplete="new-password"
+                    aria-describedby={errors.password ? 'password-error' : 'password-hint'}
+                  />
+                  <p class="pj-hint" id="password-hint">
+                    {t('auth.passwordHint')}
+                  </p>
+                  <FormError id="password-error" code={errors.password} />
+                </div>
+                <div class="pj-field">
+                  <label class="pj-label" for="password_confirm">
+                    {t('invite.passwordConfirm')}
+                  </label>
+                  <input class="pj-input" {...field('password_confirm')} type="password" required autocomplete="new-password" />
+                  {errors.password_confirm && (
+                    <p class="pj-error-text" id="password_confirm-error">
+                      <Icon name="circle-alert" size={14} />
+                      {t('invite.passwordMismatch')}
+                    </p>
+                  )}
+                </div>
+                <div class="pj-field">
+                  <label class="pj-check">
+                    <input
+                      type="checkbox"
+                      name="terms"
+                      required
+                      aria-invalid={errors.terms ? 'true' : undefined}
+                      aria-describedby={errors.terms ? 'terms-error' : undefined}
+                    />
+                    <span>{t('invite.acceptTerms')}</span>
+                  </label>
+                  <FormError id="terms-error" code={errors.terms} />
+                </div>
+                <button class="pj-btn pj-btn--primary pj-btn--block" type="submit">
+                  {t('invite.acceptSubmit')}
+                </button>
+              </form>
+            </>
+          )}
         </>
       )
     }
