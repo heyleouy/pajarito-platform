@@ -1,4 +1,4 @@
-import { test, expect, pageAs, USERS } from './fixtures';
+import { test, expect, login, pageAs, USERS } from './fixtures';
 import { latestMail } from './mailpit';
 
 const stamp = () =>
@@ -33,6 +33,19 @@ test('super admin creates an organization and its admin joins from the emailed i
   expect(mail).toContain(orgName);
   const link = mail.match(/https?:\/\/\S+\/invite\?token=[0-9a-f]+/)?.[0];
   expect(link).toBeTruthy();
+
+  // Opened while another account is signed in: the page explains it and offers to sign out first.
+  // A fresh sign-in, because signing out revokes the session that the stored admin state shares.
+  const signedInContext = await browser.newContext();
+  const signedIn = await signedInContext.newPage();
+  await login(signedIn, 'admin');
+  await signedIn.goto(link!);
+  await expect(signedIn.getByText(`Iniciaste sesión como ${USERS.admin.email}.`)).toBeVisible();
+  await expect(signedIn.getByLabel('Creá tu contraseña')).toHaveCount(0);
+  await signedIn.getByRole('button', { name: 'Cerrar sesión y aceptar' }).click();
+  await expect(signedIn).toHaveURL(new RegExp(`/invite\\?token=${new URL(link!).searchParams.get('token')}$`));
+  await expect(signedIn.getByLabel('Creá tu contraseña')).toBeVisible();
+  await signedInContext.close();
 
   const guest = await browser.newContext();
   const page = await guest.newPage();
@@ -93,6 +106,20 @@ test('asking for a code reveals nothing about whether the email has an account',
   await page.getByRole('button', { name: 'Enviarme un código' }).click();
   await expect(page.getByText(/Si el email corresponde a una cuenta, te enviamos un código/)).toBeVisible();
   await expect(page.getByLabel('Código')).toBeVisible();
+});
+
+test('the admin users list shows when the signed-in admin was last active', async ({ browser }) => {
+  const { page, context } = await pageAs(browser, 'admin');
+  await page.goto('/app');
+  await page.goto(`/admin/users?q=${encodeURIComponent(USERS.admin.email)}`);
+  const row = page.locator('.pj-admin-row', { hasText: USERS.admin.email });
+  // The marker is written after the response (waitUntil), so allow a reload for it to land.
+  await expect(async () => {
+    await page.reload();
+    await expect(row).toHaveCount(1);
+    await expect(row).not.toContainText('Nunca', { timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
+  await context.close();
 });
 
 test('only org admins get the team page', async ({ browser }) => {

@@ -71,3 +71,14 @@ test('keyboard: skip link moves focus to main content', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#main$/);
 });
+
+test('keyboard: Ctrl+K inside a form field keeps the page and the typed text', async ({ browser }) => {
+  const { page, context } = await pageAs(browser, 'a');
+  await page.goto('/app/demands/new');
+  const field = page.locator('#requirements');
+  await field.fill('Con terraza y garaje');
+  await field.press('Control+k');
+  await expect(page).toHaveURL(/\/app\/demands\/new$/);
+  await expect(field).toHaveValue('Con terraza y garaje');
+  await context.close();
+});
