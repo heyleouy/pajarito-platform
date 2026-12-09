@@ -101,9 +101,7 @@ All variables are read on the server only (`apps/web/src/lib/env.ts` validates t
 | `SEED_DEMO_PASSWORD`        | Scripts only    | Password for every account that `pnpm db:seed:demo` creates                                                                      |
 | `PAJARITO_ENV`              | No              | `local` (default), `pilot`, `production`. Non-local enables `Secure` cookies and HSTS and hides local-only notes                 |
 
-`apps/web/astro.config.mjs` loads env files from the repository root (`envDir: '../..'`).
-
-`lib/env.ts` merges `import.meta.env`, `process.env` and, on Workers, the Cloudflare env binding (`cloudflare:workers`), then validates the result with zod. On Node (tests, `astro dev`) the binding module does not exist and is skipped.
+`lib/env.ts` merges `process.env` and, on Workers, the Cloudflare env binding (`cloudflare:workers`), then validates the result with zod. On Node (tests, `astro dev`) the binding module does not exist and is skipped. `astro dev` loads the root `.env` into `process.env` in `apps/web/astro.config.mjs`. `lib/env.ts` never reads `import.meta.env`, so `astro build` cannot inline `.env` values into the Worker. `pnpm run deploy` runs `scripts/assert-no-inlined-env.mjs` after the build and stops if any `.env` value appears under `dist/`. Outside `PAJARITO_ENV=local`, a missing `APP_URL` is a startup error.
 
 ## Cloudflare Workers
 

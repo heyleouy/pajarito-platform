@@ -35,12 +35,3 @@ declare global {
     }
   }
 }
-
-interface ImportMetaEnv {
-  readonly SUPABASE_URL: string;
-  readonly SUPABASE_ANON_KEY: string;
-  readonly SUPABASE_SERVICE_ROLE_KEY: string;
-  readonly APP_URL: string;
-  readonly MAIL_UI_URL?: string;
-  readonly PAJARITO_ENV?: 'local' | 'pilot' | 'production';
-}

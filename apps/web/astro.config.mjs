@@ -2,6 +2,16 @@
 import { defineConfig } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
 
+// astro dev only: server code reads process.env (src/lib/env.ts), never import.meta.env,
+// so that astro build cannot inline .env values into the Worker bundle.
+if (process.argv[2] === 'dev') {
+  try {
+    process.loadEnvFile(new URL('../../.env', import.meta.url));
+  } catch {
+    // No .env yet: env.ts reports the missing names.
+  }
+}
+
 export default defineConfig({
   output: 'server',
   adapter: cloudflare({ platformProxy: { enabled: false } }),
@@ -17,7 +27,6 @@ export default defineConfig({
   compressHTML: false,
   devToolbar: { enabled: false },
   vite: {
-    envDir: '../..',
     // Keep every script external so the CSP needs no 'unsafe-inline'.
     build: { assetsInlineLimit: 0 },
     ssr: { noExternal: ['@pajarito/domain', '@pajarito/design-system'] },

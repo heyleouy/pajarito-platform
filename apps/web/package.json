@@ -8,7 +8,7 @@
     "build": "pnpm run design-system && astro build",
     "design-system": "pnpm --dir ../../../pajarito-design-system build",
     "preview": "wrangler dev --ip ${HOST:-127.0.0.1} --port ${PORT:-4400} --env-file ../../.env --var APP_URL:${APP_URL:-http://127.0.0.1:4400} --show-interactive-dev-session=false --log-level warn",
-    "deploy": "pnpm build && wrangler deploy",
+    "deploy": "pnpm build && node scripts/assert-no-inlined-env.mjs && wrangler deploy",
     "typecheck": "astro check",
     "test:unit": "vitest run --config vitest.unit.config.ts",
     "mail:previews": "vite-node scripts/render-mail-previews.ts",

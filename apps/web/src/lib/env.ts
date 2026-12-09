@@ -16,18 +16,21 @@ const schema = z.object({
 });
 
 /**
- * Workers: vars and secrets come from the Cloudflare env binding. Node (tests, dev, preview):
- * the module does not exist, so the process environment is the only source.
+ * Workers: vars and secrets come from the Cloudflare env binding. Node (tests, dev): the module
+ * does not exist, so the process environment is the only source. This module must never read
+ * import.meta.env: astro build would inline the local .env values into the Worker bundle.
  */
 const cloudflareEnv: Record<string, unknown> = await import('cloudflare:workers').then(
   (m) => m.env as Record<string, unknown>,
   () => ({}),
 );
-const source = { ...import.meta.env, ...(typeof process !== 'undefined' ? process.env : {}), ...cloudflareEnv };
+const source: Record<string, unknown> = { ...(typeof process !== 'undefined' ? process.env : {}), ...cloudflareEnv };
 const parsed = schema.safeParse(source);
 if (!parsed.success) {
   // Names only; values are never logged.
   throw new Error(`Invalid server environment: ${parsed.error.issues.map((i) => i.path.join('.')).join(', ')}`);
 }
+// The local default would send every redirect and invitation link to 127.0.0.1 in a deployment.
+if (parsed.data.PAJARITO_ENV !== 'local' && !source.APP_URL) throw new Error('Invalid server environment: APP_URL');
 export const env = parsed.data;
 export const isLocal = env.PAJARITO_ENV === 'local';
