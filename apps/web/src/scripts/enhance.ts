@@ -94,11 +94,18 @@ window.addEventListener('online', syncOnline);
 window.addEventListener('offline', syncOnline);
 syncOnline();
 
-// Search shortcut: Cmd/Ctrl+K jumps to Explorar's search field.
+// Search shortcut: Cmd/Ctrl+K focuses the page's search field, or jumps to Explorar's. Only on pages
+// with the app shell, and never away from a field the user is typing in.
+const searchLink = document.querySelector<HTMLAnchorElement>('[data-focus-search]');
+const hint = searchLink?.querySelector('kbd');
+if (hint && !/Mac|iPhone|iPad/.test(navigator.platform)) hint.textContent = 'Ctrl K';
 document.addEventListener('keydown', (e) => {
   if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'k' || e.altKey || e.shiftKey) return;
   const field = document.querySelector<HTMLInputElement>('input#q');
+  if (!field && !searchLink) return;
+  const typing = Boolean((e.target as HTMLElement | null)?.closest('input, textarea, select, [contenteditable]'));
+  if (!field && typing) return;
   e.preventDefault();
   if (field) field.focus();
-  else location.href = '/app/discover#q';
+  else location.href = searchLink!.href;
 });
