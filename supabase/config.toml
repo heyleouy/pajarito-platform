@@ -222,21 +222,67 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# Uncomment to customize email template
-# One-time login code (Login → "Recibir un código"). Supabase sends it as the magic_link email.
+# Email templates: generated from apps/web/src/lib/mail-templates.ts by `pnpm --filter @pajarito/web mail:previews`.
+# A unit test fails when these tables, subjects or files drift from that module. Auth mail is es-UY.
+[auth.email.template.recovery]
+subject = "Restablecé tu contraseña de pajarito"
+content_path = "./supabase/templates/recovery.html"
+
 [auth.email.template.magic_link]
 subject = "Tu código de acceso a pajarito"
 content_path = "./supabase/templates/magic_link.html"
 
-# [auth.email.template.invite]
-# subject = "You have been invited"
-# content_path = "./supabase/templates/invite.html"
+[auth.email.template.confirmation]
+subject = "Confirmá tu email en pajarito"
+content_path = "./supabase/templates/confirmation.html"
 
-# Uncomment to customize notification email template
-# [auth.email.notification.password_changed]
-# enabled = true
-# subject = "Your password has been changed"
-# content_path = "./templates/password_changed_notification.html"
+[auth.email.template.invite]
+subject = "Te invitaron a pajarito"
+content_path = "./supabase/templates/invite.html"
+
+[auth.email.template.email_change]
+subject = "Confirmá tu nuevo email en pajarito"
+content_path = "./supabase/templates/email_change.html"
+
+[auth.email.template.reauthentication]
+subject = "Tu código de verificación de pajarito"
+content_path = "./supabase/templates/reauthentication.html"
+
+# Security notifications. Only password and email changes are on; the rest apply to features pajarito does not use.
+[auth.email.notification.password_changed]
+enabled = true
+subject = "Tu contraseña de pajarito cambió"
+content_path = "./supabase/templates/password_changed_notification.html"
+
+[auth.email.notification.email_changed]
+enabled = true
+subject = "El email de tu cuenta de pajarito cambió"
+content_path = "./supabase/templates/email_changed_notification.html"
+
+[auth.email.notification.phone_changed]
+enabled = false
+subject = "El teléfono de tu cuenta de pajarito cambió"
+content_path = "./supabase/templates/phone_changed_notification.html"
+
+[auth.email.notification.identity_linked]
+enabled = false
+subject = "Se vinculó un método de ingreso a tu cuenta"
+content_path = "./supabase/templates/identity_linked_notification.html"
+
+[auth.email.notification.identity_unlinked]
+enabled = false
+subject = "Se desvinculó un método de ingreso de tu cuenta"
+content_path = "./supabase/templates/identity_unlinked_notification.html"
+
+[auth.email.notification.mfa_factor_enrolled]
+enabled = false
+subject = "Agregaste un factor de verificación a tu cuenta"
+content_path = "./supabase/templates/mfa_factor_enrolled_notification.html"
+
+[auth.email.notification.mfa_factor_unenrolled]
+enabled = false
+subject = "Quitaste un factor de verificación de tu cuenta"
+content_path = "./supabase/templates/mfa_factor_unenrolled_notification.html"
 
 [auth.sms]
 # Allow/disallow new user signups via SMS to your project.

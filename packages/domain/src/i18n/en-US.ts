@@ -740,6 +740,7 @@ const en = {
   mail: {
     invitation: {
       subject: "You're invited to {organization} on pajarito",
+      title: "You're invited to pajarito",
       greeting: 'Hi {name},',
       body: 'You have been invited to join {organization} on pajarito, the private network for real estate professionals, as {role}.',
       cta: 'Accept invitation',

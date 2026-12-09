@@ -747,6 +747,7 @@ const pt = {
   mail: {
     invitation: {
       subject: 'Você foi convidado para {organization} no pajarito',
+      title: 'Você foi convidado para o pajarito',
       greeting: 'Olá, {name}:',
       body: 'Você foi convidado a fazer parte de {organization} no pajarito, a rede privada de profissionais imobiliários, como {role}.',
       cta: 'Aceitar convite',

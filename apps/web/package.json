@@ -9,6 +9,8 @@
     "design-system": "pnpm --dir ../../../pajarito-design-system build",
     "preview": "node --env-file-if-exists=../../.env ./dist/server/entry.mjs",
     "typecheck": "astro check",
+    "test:unit": "vitest run --config vitest.unit.config.ts",
+    "mail:previews": "vite-node scripts/render-mail-previews.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:e2e": "playwright test",
     "test:screenshots": "SCREENSHOTS=1 E2E_SKIP_RESET=1 playwright test"
@@ -32,6 +34,7 @@
     "@playwright/test": "1.55.1",
     "@types/node": "^22.18.0",
     "typescript": "^5.9.3",
+    "vite-node": "3.2.4",
     "vitest": "^3.2.4"
   }
 }
