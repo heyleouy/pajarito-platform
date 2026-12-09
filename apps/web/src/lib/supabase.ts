@@ -11,11 +11,44 @@ import { createClient } from '@supabase/supabase-js';
 import type { AstroCookies } from 'astro';
 import { env, isLocal } from './env';
 
+type CookieStorage = {
+  getItem(key: string): Promise<string | null>;
+  setItem(key: string, value: string): Promise<void>;
+  removeItem(key: string): Promise<void>;
+};
+
+/**
+ * Every Supabase call reads the session from storage, and @supabase/ssr answers each read by
+ * parsing the Cookie header and decoding the base64url session again, in JavaScript. A page makes
+ * about eight calls. The request's cookies do not change, so one read per key is enough; a write
+ * drops the remembered value. The memo lives in the per-request client, never across requests.
+ */
+function readSessionOnce(storage: CookieStorage): CookieStorage {
+  const read = new Map<string, Promise<string | null>>();
+  return {
+    ...storage,
+    getItem(key) {
+      let value = read.get(key);
+      if (!value) read.set(key, (value = storage.getItem(key)));
+      return value;
+    },
+    setItem(key, value) {
+      read.delete(key);
+      return storage.setItem(key, value);
+    },
+    removeItem(key) {
+      read.delete(key);
+      return storage.removeItem(key);
+    },
+  };
+}
+
 export function createRequestClient(request: Request, cookies: AstroCookies) {
-  return createServerClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, {
+  let requestCookies: { name: string; value: string }[] | undefined;
+  const client = createServerClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, {
     cookies: {
       getAll() {
-        return parseCookieHeader(request.headers.get('Cookie') ?? '').map((c) => ({ name: c.name, value: c.value ?? '' }));
+        return (requestCookies ??= parseCookieHeader(request.headers.get('Cookie') ?? '').map((c) => ({ name: c.name, value: c.value ?? '' })));
       },
       setAll(list) {
         for (const { name, value, options } of list) {
@@ -25,6 +58,11 @@ export function createRequestClient(request: Request, cookies: AstroCookies) {
     },
     auth: { flowType: 'pkce' },
   });
+  // @supabase/ssr installs its own storage and offers no hook around it. If a future version moves
+  // the field, the client still works, only slower; scripts/bench-cpu.mjs shows the difference.
+  const auth = client.auth as unknown as { storage?: CookieStorage };
+  if (typeof auth.storage?.getItem === 'function') auth.storage = readSessionOnce(auth.storage);
+  return client;
 }
 
 export function createServiceClient() {
