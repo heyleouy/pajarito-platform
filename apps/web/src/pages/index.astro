@@ -1,8 +1,8 @@
 ---
 import PublicLayout from '../layouts/PublicLayout.astro';
 import Icon from '../components/Icon.astro';
-import isoDark from '@pajarito/design-system/brand/isotype-primary-transparent.svg?url';
-import isoLight from '@pajarito/design-system/brand/isotype-light-transparent.svg?url';
+import isoDark from '@pajarito/design-system/brand/isotype-inverse-transparent.svg?url';
+import isoLight from '@pajarito/design-system/brand/isotype-monochrome-transparent.svg?url';
 
 if (Astro.locals.viewer?.status === 'active') return Astro.redirect('/app', 303);
 const { t } = Astro.locals;

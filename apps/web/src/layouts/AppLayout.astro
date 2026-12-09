@@ -49,6 +49,9 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
   <div class="pj-shell">
     <aside class="pj-sidebar" aria-label={t('common.primaryNav')}>
       <Brand href="/app" class="pj-sidebar__brand" />
+      <a class="pj-btn pj-btn--primary pj-sidebar__cta" href="/app/demands/new" title={t('nav.publish')}>
+        <Icon name="plus" /><span class="pj-nav__label">{t('dashboard.quickPublish')}</span>
+      </a>
       <nav class="pj-nav" aria-label={t('common.primaryNav')}>
         {
           nav.map((item) => (
@@ -76,9 +79,6 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
         }
       </nav>
       <div class="pj-sidebar__foot">
-        <a class="pj-btn pj-btn--primary pj-sidebar__cta" href="/app/demands/new" title={t('nav.publish')}>
-          <Icon name="plus" /><span class="pj-nav__label">{t('dashboard.quickPublish')}</span>
-        </a>
         {
           viewer && (
             <div class="pj-sidebar__user">

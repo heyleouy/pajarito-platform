@@ -3,7 +3,7 @@
  * Scannable demand card: location, budget, type, bedrooms, purpose, stage, date, status,
  * proposal activity. The client is always "confidential"; the publisher appears by category only.
  */
-import Icon from './Icon.astro';
+import Icon, { type IconName } from './Icon.astro';
 import StatusBadge from './StatusBadge.astro';
 import { demandRef, formatBudget, formatRelative, formatDate } from '@pajarito/domain';
 import type { DemandCard } from '../lib/data';
@@ -18,6 +18,15 @@ interface Props {
 const { demand: d, href = `/app/demands/${d.id}`, current = false, headingLevel = 3, showPublisher = true } = Astro.props;
 const { t, locale } = Astro.locals;
 const H = `h${headingLevel}`;
+const typeIcon: Record<string, IconName> = {
+  apartment: 'building',
+  house: 'house',
+  land: 'trees',
+  office: 'briefcase',
+  commercial: 'store',
+  building: 'tower',
+  other: 'layers',
+};
 const historical = d.status === 'closed' || d.status === 'archived';
 const beds =
   d.bedrooms_min === null
@@ -30,13 +39,23 @@ const beds =
 const title = t('demand.detailTitle', { type: t.dyn(`taxonomy.propertyType.${d.property_type}`), neighborhood: d.neighborhood });
 ---
 
-<article class:list={['pj-demand', { 'pj-demand--closed': historical }]} aria-current={current ? 'true' : undefined} data-demand-id={d.id}>
-  <div class="pj-demand__meta">
-    <span class="pj-num">{demandRef(d.ref)} · {d.published_at ? formatRelative(d.published_at, locale) : t('taxonomy.demandStatus.draft')}</span>
+<article
+  class:list={['pj-demand', { 'pj-demand--closed': historical }]}
+  aria-current={current ? 'true' : undefined}
+  data-demand-id={d.id}
+  data-type={d.property_type}
+>
+  <div class="pj-demand__head">
+    <span class="pj-demand__mark" aria-hidden="true"><Icon name={typeIcon[d.property_type] ?? 'layers'} size={20} /></span>
+    <div class="pj-demand__heading">
+      <H><a class="pj-demand__link" href={href} data-demand-link>{title}</a></H>
+      <span class="pj-num pj-demand__ref"
+        >{demandRef(d.ref)} · {d.published_at ? formatRelative(d.published_at, locale) : t('taxonomy.demandStatus.draft')}</span
+      >
+    </div>
     <StatusBadge kind="demand" status={d.status} />
   </div>
   <div class="pj-demand__title">
-    <H><a class="pj-demand__link" href={href} data-demand-link>{title}</a></H>
     <span class="pj-demand__budget pj-money">{formatBudget(d.budget_min, d.budget_max, d.currency, locale, t('demand.upTo'))}</span>
   </div>
   <div class="pj-demand__facts">

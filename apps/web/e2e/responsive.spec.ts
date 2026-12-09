@@ -61,11 +61,15 @@ for (const width of [1024, 1440]) {
     await expect(drawer).toBeVisible();
     await expect(page).toHaveURL(/selected=/);
     await expect(drawer.locator('h3').first()).toHaveText(title);
-    // Drawer is anchored to the right edge and its content never scrolls sideways.
+    // Drawer is anchored to the right edge (floating glass panel: at most a 16px inset) and its content never scrolls sideways.
     // (polls past the slide-in animation)
     await expect
-      .poll(async () => Math.round(((await drawer.boundingBox()) ?? { x: 0, width: 0 }).x + ((await drawer.boundingBox()) ?? { width: 0 }).width))
-      .toBe(width);
+      .poll(async () => {
+        const box = (await drawer.boundingBox()) ?? { x: 0, width: 0 };
+        return Math.abs(width - Math.round(box.x + box.width));
+      })
+      .toBeLessThanOrEqual(16);
+    expect(((await drawer.boundingBox()) ?? { width: 0 }).width).toBeGreaterThan(300);
     const body = drawer.locator('[data-drawer-body]');
     expect(await body.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
     await page.keyboard.press('Escape');
