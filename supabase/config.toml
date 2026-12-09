@@ -249,40 +249,41 @@ subject = "Tu código de verificación de pajarito"
 content_path = "./supabase/templates/reauthentication.html"
 
 # Security notifications. Only password and email changes are on; the rest apply to features pajarito does not use.
+# Notification content_path resolves from supabase/ (unlike template content_path, which resolves from the project root).
 [auth.email.notification.password_changed]
 enabled = true
 subject = "Tu contraseña de pajarito cambió"
-content_path = "./supabase/templates/password_changed_notification.html"
+content_path = "./templates/password_changed_notification.html"
 
 [auth.email.notification.email_changed]
 enabled = true
 subject = "El email de tu cuenta de pajarito cambió"
-content_path = "./supabase/templates/email_changed_notification.html"
+content_path = "./templates/email_changed_notification.html"
 
 [auth.email.notification.phone_changed]
 enabled = false
 subject = "El teléfono de tu cuenta de pajarito cambió"
-content_path = "./supabase/templates/phone_changed_notification.html"
+content_path = "./templates/phone_changed_notification.html"
 
 [auth.email.notification.identity_linked]
 enabled = false
 subject = "Se vinculó un método de ingreso a tu cuenta"
-content_path = "./supabase/templates/identity_linked_notification.html"
+content_path = "./templates/identity_linked_notification.html"
 
 [auth.email.notification.identity_unlinked]
 enabled = false
 subject = "Se desvinculó un método de ingreso de tu cuenta"
-content_path = "./supabase/templates/identity_unlinked_notification.html"
+content_path = "./templates/identity_unlinked_notification.html"
 
 [auth.email.notification.mfa_factor_enrolled]
 enabled = false
 subject = "Agregaste un factor de verificación a tu cuenta"
-content_path = "./supabase/templates/mfa_factor_enrolled_notification.html"
+content_path = "./templates/mfa_factor_enrolled_notification.html"
 
 [auth.email.notification.mfa_factor_unenrolled]
 enabled = false
 subject = "Quitaste un factor de verificación de tu cuenta"
-content_path = "./supabase/templates/mfa_factor_unenrolled_notification.html"
+content_path = "./templates/mfa_factor_unenrolled_notification.html"
 
 [auth.sms]
 # Allow/disallow new user signups via SMS to your project.

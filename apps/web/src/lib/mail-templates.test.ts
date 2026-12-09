@@ -39,7 +39,8 @@ describe('supabase mail', () => {
     expect(start, `${table} missing`).toBeGreaterThan(-1);
     const block = config.slice(start, config.indexOf('\n\n', start));
     expect(block).toContain(`subject = "${mail.subject}"`);
-    expect(block).toContain(`content_path = "./${path}"`);
+    const expected = mail.kind === 'notification' ? path.replace(/^supabase\//, '') : path;
+    expect(block).toContain(`content_path = "./${expected}"`);
     if (mail.kind === 'notification') expect(block).toContain(`enabled = ${mail.enabled}`);
   });
 
