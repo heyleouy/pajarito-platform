@@ -20,10 +20,13 @@
  *   first  the first visit to the page in an isolate that already served other pages. A site with
  *          little traffic sees mostly this, because isolates are evicted before they get warm.
  *   cold   the first request of a fresh isolate.
+ * A fourth column, process, is a cross-check without the profiler: CPU time of the whole workerd
+ * process per warm request. It is higher than warm because it includes socket and HTTP work.
  *
  * Flags: --isolates N (3) and --runs N (5): warm samples per page = isolates x runs  --warmup N (10)
  *        --cold N (fresh isolates per page, 3)
  *        --first N (fresh isolates that each visit every page once, 5)
+ *        --process N (requests per page for the process column, 50; 0 skips it)
  *        --only REGEX (page names)  --top N (hottest functions per page)  --top-of warm|first|cold  --interval MICROSECONDS (100)
  *        --dump-html DIR (bodies with the nonce removed, to diff two builds)  --profiles DIR (.cpuprofile files and bundle.js, the source their line numbers point into)
  *        --user EMAIL  --port N (4490)  --inspector-port N (9290)
@@ -46,7 +49,7 @@ if (args[0] === '--compare') {
   const [a, b] = [args[1], args[2]].map((f) => JSON.parse(readFileSync(f, 'utf8')));
   const row = (cells) => cells.map((c, i) => (i ? String(c).padStart(15) : String(c).padEnd(22))).join('');
   print(`CPU per request in milliseconds, ${a.label} -> ${b.label}`);
-  print(row(['page', 'warm p50', 'warm max', 'first p50', 'first max', 'cold p50']));
+  print(row(['page', 'warm p50', 'warm max', 'first p50', 'first max', 'cold p50', 'process']));
   const cell = (x, y, f) => (x && y ? `${ms(x[f])} -> ${ms(y[f])}` : '-');
   for (const pa of a.pages) {
     const pb = b.pages.find((p) => p.name === pa.name);
@@ -59,6 +62,7 @@ if (args[0] === '--compare') {
         cell(pa.first, pb.first, 'p50'),
         cell(pa.first, pb.first, 'max'),
         cell(pa.cold, pb.cold, 'p50'),
+        pa.process && pb.process ? `${ms(pa.process)} -> ${ms(pb.process)}` : '-',
       ]),
     );
   }
@@ -69,6 +73,8 @@ if (args[0] === '--compare') {
       `${kind}: median page p50 ${ms(median(of(a, 'p50')))} -> ${ms(median(of(b, 'p50')))}, mean of all pages ${mean(of(a, 'mean'))} -> ${mean(of(b, 'mean'))}, of which GC ${mean(of(a, 'gc'))} -> ${mean(of(b, 'gc'))}`,
     );
   }
+  const proc = (r) => r.pages.filter((p) => p.process).map((p) => p.process);
+  if (proc(a).length && proc(b).length) print(`process: median page ${ms(median(proc(a)))} -> ${ms(median(proc(b)))}`);
   process.exit(0);
 }
 
@@ -77,6 +83,7 @@ const ISOLATES = Number(flag('isolates', 3));
 const WARMUP = Number(flag('warmup', 10));
 const COLD = Number(flag('cold', 3));
 const FIRST = Number(flag('first', 5));
+const PROCESS = Number(flag('process', 50));
 const TOP = Number(flag('top', 0));
 const TOP_OF = flag('top-of', 'warm');
 const INTERVAL = Number(flag('interval', 100));
@@ -302,18 +309,36 @@ for (let i = 0; i < FIRST; i++) {
 // Warm: every page warmed up, then sampled in rounds so drift hits all pages alike. Several isolates
 // are pooled, because V8 does not settle on the same optimized code in every isolate.
 const warm = new Map(pages.map((p) => [p.name, []]));
+let bundle = null;
 for (let n = 0; n < ISOLATES; n++) {
   await startWorker();
   insp = await inspector();
   for (const p of pages) for (let i = 0; i < WARMUP; i++) await sample(insp, p, p.cookie);
   for (let i = 0; i < RUNS; i++) for (const p of pages) warm.get(p.name).push(await sample(insp, p, p.cookie));
-  if (PROFILES && n === ISOLATES - 1) save(PROFILES, 'bundle.js', await insp.bundleSource());
+  if ((PROFILES || TOP) && n === ISOLATES - 1) bundle = await insp.bundleSource();
   insp.close();
 }
+if (PROFILES) save(PROFILES, 'bundle.js', bundle);
+
+// Process: the same warm isolate without the profiler. CPU time of the workerd process per request,
+// from ps. It also counts what the profile cannot see: sockets, HTTP parsing and V8's helper threads.
+const processCpu = new Map();
+for (const p of PROCESS && workerdCpuMs() !== null ? pages : []) {
+  const start = workerdCpuMs();
+  for (let i = 0; i < PROCESS; i++) await fetch(BASE + p.path, { headers: p.cookie ? { cookie: p.cookie } : {} }).then((r) => r.text());
+  processCpu.set(p.name, ((workerdCpuMs() - start) / PROCESS) * 1000);
+}
+// esbuild marks where each module starts with a "// path" line; [line, module] in bundle order.
+const modules = (bundle ?? '')
+  .split('\n')
+  .flatMap((text, i) => (/^\/\/ \S+\.(mjs|js|ts)$/.test(text) ? [[i + 1, text.slice(3).replace(/^.*node_modules\//, '')]] : []));
+const moduleOf = (line) => modules.findLast(([start]) => start <= line)?.[1] ?? '(runtime)';
 
 const result = { label: flag('label', 'run'), interval: INTERVAL, runs: RUNS * ISOLATES, warmup: WARMUP, pages: [] };
 print(`\nCPU per request, milliseconds (${result.label}; ${RUNS * ISOLATES} warm samples, ${FIRST} first visits and ${COLD} fresh isolates per page)\n`);
-print(`${'page'.padEnd(22)}${['bytes', 'warm p50', 'warm max', 'first p50', 'first max', 'cold p50', 'cold max'].map((h) => h.padStart(10)).join('')}`);
+print(
+  `${'page'.padEnd(22)}${['bytes', 'warm p50', 'warm max', 'first p50', 'first max', 'cold p50', 'cold max', 'process'].map((h) => h.padStart(10)).join('')}`,
+);
 for (const p of pages) {
   const samples = warm.get(p.name);
   const firsts = first.get(p.name);
@@ -323,10 +348,12 @@ for (const p of pages) {
     warm: stats(samples),
     first: firsts.length ? stats(firsts) : null,
     cold: COLD ? stats(cold.get(p.name)) : null,
+    process: processCpu.get(p.name) ?? null,
   };
   result.pages.push(entry);
   const cells = [entry.bytes, ms(entry.warm.p50), ms(entry.warm.max)];
   for (const s of [entry.first, entry.cold]) cells.push(s ? ms(s.p50) : '-', s ? ms(s.max) : '-');
+  cells.push(entry.process === null ? '-' : ms(entry.process));
   print(`${p.name.padEnd(22)}${cells.map((c) => String(c).padStart(10)).join('')}`);
   if (DUMP) save(DUMP, `${p.name}.html`, samples[0].body.replace(/nonce(="|-)[0-9a-f]{32}/g, 'nonce$1N'));
   if (PROFILES) {
@@ -335,11 +362,14 @@ for (const p of pages) {
     if (COLD) save(PROFILES, `${p.name}.cold.cpuprofile`, JSON.stringify(cold.get(p.name)[0].profile));
   }
   // Mean time per function over the warm samples (or the first visits with --top-of first): self, then with callees.
-  for (const kind of TOP ? ['self', 'total'] : []) {
+  for (const kind of TOP ? ['module', 'self', 'total'] : []) {
     const from = { warm: samples, first: firsts, cold: cold.get(p.name) }[TOP_OF];
     const sum = new Map();
-    for (const s of from) for (const [k, v] of s[kind]) sum.set(k, (sum.get(k) ?? 0) + v / from.length);
-    print(`    ${kind === 'self' ? 'self time' : 'time with callees'} (${TOP_OF}), function :line in bundle.js`);
+    const group = (k) => (kind === 'module' ? moduleOf(Number(k.split(':').pop())) : k);
+    for (const s of from) for (const [k, v] of s[kind === 'total' ? 'total' : 'self']) sum.set(group(k), (sum.get(group(k)) ?? 0) + v / from.length);
+    print(
+      `    ${{ module: 'self time by module', self: 'self time, function :line in bundle.js', total: 'time with callees, function :line in bundle.js' }[kind]} (${TOP_OF})`,
+    );
     for (const [k, v] of [...sum].sort((a, b) => b[1] - a[1]).slice(0, TOP)) print(`    ${(v / 1000).toFixed(2).padStart(6)}  ${k}`);
   }
 }
@@ -351,19 +381,8 @@ for (const kind of ['warm', 'first', 'cold']) {
       `${kind === 'warm' ? '\n' : ''}${kind}: median page p50 ${ms(median(of('p50')))}, worst page p50 ${ms(Math.max(...of('p50')))}, mean of all pages ${mean(of('mean'))} (GC ${mean(of('gc'))})`,
     );
 }
+if (processCpu.size) print(`process, no profiler: median page ${ms(median([...processCpu.values()]))}, worst page ${ms(Math.max(...processCpu.values()))}`);
 
-// Cross-check without the profiler: CPU time of the workerd process that runs the Worker, per request.
-const mix = pages.filter((p) => p.cookie);
-const N = mix.length * 5;
-const start = workerdCpuMs();
-if (start !== null && mix.length) {
-  for (let i = 0; i < N; i++) {
-    const p = mix[i % mix.length];
-    await fetch(BASE + p.path, { headers: { cookie: p.cookie } }).then((r) => r.text());
-  }
-  result.processCpuPerRequestMs = (workerdCpuMs() - start) / N;
-  print(`cross-check, no profiler: ${result.processCpuPerRequestMs.toFixed(1)} ms of workerd process CPU per request over ${N} signed-in requests`);
-}
 /** Total CPU of the workerd process with the inspector (the user Worker), from ps. Null when it cannot be found. */
 function workerdCpuMs() {
   try {

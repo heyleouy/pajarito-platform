@@ -1,5 +1,7 @@
 ---
 /** Single registry of the Lucide outline icons used by the app (keeps bundles small and naming consistent). */
+import { iconHtml } from '../lib/icon-cache';
+import IconMemo from './IconMemo.astro';
 import House from '@lucide/astro/icons/house';
 import Compass from '@lucide/astro/icons/compass';
 import FileText from '@lucide/astro/icons/file-text';
@@ -149,14 +151,36 @@ interface Props {
 }
 const { name, size = 20, class: cls, label } = Astro.props;
 const Cmp = registry[name];
+// A list page renders the same few icons hundreds of times, each through three components.
+// Plain icons (no class, no label) are rendered once per isolate and reused as HTML.
+const cacheKey = cls === undefined && label === undefined ? `${name} ${size}` : null;
+const cached = cacheKey === null ? undefined : iconHtml.get(cacheKey);
 ---
 
-<Cmp
-  size={size}
-  class={cls}
-  stroke-width={1.75}
-  aria-hidden={label ? undefined : 'true'}
-  aria-label={label}
-  role={label ? 'img' : undefined}
-  focusable="false"
-/>
+{
+  cached !== undefined ? (
+    <Fragment set:html={cached} />
+  ) : cacheKey !== null ? (
+    <IconMemo cacheKey={cacheKey}>
+      <Cmp
+        size={size}
+        class={cls}
+        stroke-width={1.75}
+        aria-hidden={label ? undefined : 'true'}
+        aria-label={label}
+        role={label ? 'img' : undefined}
+        focusable="false"
+      />
+    </IconMemo>
+  ) : (
+    <Cmp
+      size={size}
+      class={cls}
+      stroke-width={1.75}
+      aria-hidden={label ? undefined : 'true'}
+      aria-label={label}
+      role={label ? 'img' : undefined}
+      focusable="false"
+    />
+  )
+}

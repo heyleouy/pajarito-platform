@@ -1,0 +1,13 @@
+---
+/** Renders an icon once and keeps its HTML for components/Icon.astro. */
+import { iconHtml } from '../lib/icon-cache';
+
+interface Props {
+  cacheKey: string;
+}
+// The slot carries the template's indentation around the <svg>; the icon itself has none.
+const html = (await Astro.slots.render('default')).trim();
+iconHtml.set(Astro.props.cacheKey, html);
+---
+
+<Fragment set:html={html} />
