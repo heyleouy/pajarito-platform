@@ -68,6 +68,8 @@ const zh = {
     eyebrow: '私密专业人士网络 · 邀请制试点',
     title: '房地产需求，清晰可见，井然有序。',
     lead: '发布客户的购房需求，无需透露其身份。查找活跃需求并发送私密提案。只有双方都接受后，才会开放联系方式。',
+    tagline: '私密网络 · 仅限受邀',
+    howTitle: '运作方式',
     ctaLogin: '登录',
     ctaInvite: '我有邀请',
     steps: {
@@ -168,6 +170,7 @@ const zh = {
     quickInvite: '邀请同事',
     seeInDiscover: '在探索中查看',
     newTitle: '最近 24 小时新增',
+    newEmpty: '最近 24 小时没有新增需求。',
   },
   taxonomy: {
     category: {
@@ -267,6 +270,15 @@ const zh = {
     proposals: { zero: '暂无提案', one: '{count} 条提案', other: '{count} 条提案' },
     mine: '你的需求',
     historicalNotice: '该需求已不再活跃。仅作为历史参考显示，不再接受提案。',
+    how: {
+      title: '提案如何运作',
+      step1: '发送私密提案',
+      step1Body: '只有发布者能看到',
+      step2: '对方确认兴趣',
+      step2Body: '我们会立即通知你',
+      step3: '双方接受连接',
+      step3Body: '此后才会共享联系方式',
+    },
     hiddenNotice: '该需求已被审核隐藏，不会出现在搜索结果中。',
     detailTitle: '{neighborhood}的{type}',
     requirements: '补充要求',
@@ -495,6 +507,8 @@ const zh = {
   },
   notifications: {
     title: '通知',
+    allRead: '全部已读',
+    groups: { today: '今天', yesterday: '昨天', week: '本周', earlier: '更早' },
     markAllRead: '全部标为已读',
     markRead: '标为已读',
     empty: { title: '已全部处理', body: '你没有通知。' },
@@ -576,6 +590,13 @@ const zh = {
     lead: '私密试点的运营管理。',
     nav: { dashboard: '概览', organizations: '机构', users: '用户', invitations: '邀请', moderation: '审核', audit: '审计' },
     privacyNote: '管理端无法访问私密联系方式，也无法查看提案和回复的内容。',
+    backToApp: '返回应用',
+    badge: '管理',
+    review: { title: '{count} 条被举报的需求等待审核', oldest: '最早的一条：{when}', cta: '去审核' },
+    recent: { title: '最近活动', all: '查看审计' },
+    usersCount: '网络中共有 {count} 位用户',
+    filterAllUsers: '全部',
+    filterAllInvitations: '全部',
     metrics: {
       title: '试点指标',
       professionals: '活跃专业人士',
@@ -612,6 +633,7 @@ const zh = {
     },
     invitations: {
       title: '邀请',
+      leadShort: '网络中的所有邀请，按组织列出。',
       lead: '演示环境不会通过邮件发送邀请。请复制链接，并通过可信渠道分享。',
       email: '邮箱',
       category: '业务',
@@ -668,6 +690,7 @@ const zh = {
     },
     moderation: {
       title: '审核',
+      lead: '网络成员举报的需求。',
       reports: '举报',
       demands: '需求',
       reason: '原因',
@@ -712,6 +735,7 @@ const zh = {
   },
   errors: {
     title: '出了点问题',
+    code: '错误 {code}',
     notFoundTitle: '找不到此页面',
     notFoundBody: '该页面可能不存在，或你没有查看权限。',
     forbiddenTitle: '访问受限',

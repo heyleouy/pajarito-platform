@@ -221,6 +221,6 @@ const tabHref = (method: 'password' | 'code') => `/login?${[method === 'code' ? 
       )
     }
     {isLocal && step !== 'password' && <p class="pj-hint">{t('auth.resetLocalNote')}</p>}
-    <p class="pj-subtle">{t('auth.inviteOnly')}</p>
+    <p class="pj-auth-foot pj-muted">{t('auth.inviteOnly')}</p>
   </div>
 </PublicLayout>

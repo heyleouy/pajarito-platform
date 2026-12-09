@@ -58,7 +58,7 @@ if (!team.organization) return new Response(null, { status: 404 });
 const org = team.organization;
 ---
 
-<AdminLayout title={org.name}>
+<AdminLayout title={org.name} lead={[t.dyn(`taxonomy.organizationKind.${org.kind}`), org.city].filter(Boolean).join(' · ')}>
   <p style="margin-bottom: var(--pj-space-4)">
     <a class="pj-link pj-backlink" href="/admin/organizations"><Icon name="arrow-left" size={16} /> {t('admin.orgs.back')}</a>
   </p>

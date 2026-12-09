@@ -126,7 +126,7 @@ test('C still cannot access the connection or contacts', async ({ browser }) => 
 test('the admin sees the audit trail but not the contacts', async ({ browser }) => {
   const { page, context } = await pageAs(browser, 'admin');
   await page.goto('/admin/audit?action=contact.disclosed');
-  await expect(page.locator('tbody tr')).not.toHaveCount(0);
+  await expect(page.locator('.pj-audit-item')).not.toHaveCount(0);
   expect((await page.goto(connectionUrl))?.status()).toBe(404);
   await context.close();
 });

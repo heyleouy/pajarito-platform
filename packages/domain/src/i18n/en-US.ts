@@ -68,6 +68,8 @@ const en = {
     eyebrow: 'Private professional network · Invitation-only pilot',
     title: 'Real estate demand, visible and organized.',
     lead: 'Publish what your client is looking for without revealing their identity. Find active demands and send private proposals. Contact opens only when both parties accept.',
+    tagline: 'Private network · invitation only',
+    howTitle: 'How it works',
     ctaLogin: 'Sign in',
     ctaInvite: 'I have an invitation',
     steps: {
@@ -168,6 +170,7 @@ const en = {
     quickInvite: 'Invite a colleague',
     seeInDiscover: 'See in Discover',
     newTitle: 'New in the last 24 h',
+    newEmpty: 'No new demands in the last 24 h.',
   },
   taxonomy: {
     category: {
@@ -281,6 +284,15 @@ const en = {
     proposals: { zero: 'No proposals', one: '{count} proposal', other: '{count} proposals' },
     mine: 'Your demand',
     historicalNotice: 'This demand is no longer active. It is shown as a historical reference and does not accept proposals.',
+    how: {
+      title: 'How a proposal works',
+      step1: 'You send a private proposal',
+      step1Body: 'Only the publisher sees it',
+      step2: 'They confirm interest',
+      step2Body: 'We notify you right away',
+      step3: 'Both accept the connection',
+      step3Body: 'Only then are contacts shared',
+    },
     hiddenNotice: 'This demand was hidden by moderation and does not appear in search results.',
     detailTitle: '{type} in {neighborhood}',
     requirements: 'Additional requirements',
@@ -510,6 +522,8 @@ const en = {
   },
   notifications: {
     title: 'Notifications',
+    allRead: 'All caught up',
+    groups: { today: 'Today', yesterday: 'Yesterday', week: 'This week', earlier: 'Earlier' },
     markAllRead: 'Mark all as read',
     markRead: 'Mark as read',
     empty: { title: 'You’re all caught up', body: 'You have no notifications.' },
@@ -591,6 +605,13 @@ const en = {
     lead: 'Private pilot operations.',
     nav: { dashboard: 'Overview', organizations: 'Organizations', users: 'Users', invitations: 'Invitations', moderation: 'Moderation', audit: 'Audit' },
     privacyNote: 'Administration cannot access private contact details or the content of proposals and responses.',
+    backToApp: 'Back to the app',
+    badge: 'Admin',
+    review: { title: '{count} reported demands await review', oldest: 'Oldest: {when}', cta: 'Review' },
+    recent: { title: 'Recent activity', all: 'View audit log' },
+    usersCount: '{count} users on the network',
+    filterAllUsers: 'All',
+    filterAllInvitations: 'All',
     metrics: {
       title: 'Pilot metrics',
       professionals: 'Active professionals',
@@ -627,6 +648,7 @@ const en = {
     },
     invitations: {
       title: 'Invitations',
+      leadShort: 'Every invitation on the network, by organization.',
       lead: 'Invitations are not sent by email from the demo environment. Copy the link and share it through a trusted channel.',
       email: 'Email',
       category: 'Activity',
@@ -683,6 +705,7 @@ const en = {
     },
     moderation: {
       title: 'Moderation',
+      lead: 'Demands reported by the network.',
       reports: 'Reports',
       demands: 'Demands',
       reason: 'Reason',
@@ -727,6 +750,7 @@ const en = {
   },
   errors: {
     title: 'Something went wrong',
+    code: 'Error {code}',
     notFoundTitle: 'We couldn’t find this page',
     notFoundBody: 'It may not exist, or you may not have permission to view it.',
     forbiddenTitle: 'Restricted access',

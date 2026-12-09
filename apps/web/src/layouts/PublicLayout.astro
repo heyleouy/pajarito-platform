@@ -8,27 +8,43 @@ import ThemeToggle from '../components/ThemeToggle.astro';
 interface Props {
   title?: string;
   wide?: boolean;
+  /** Show the public footer (landing only). */
+  footer?: boolean;
+  /** Show the header "Ingresar" link to visitors. */
+  login?: boolean;
 }
-const { title } = Astro.props;
-const { t } = Astro.locals;
+const { title, footer = false, login = false } = Astro.props;
+const { t, viewer } = Astro.locals;
 ---
 
 <BaseLayout title={title}>
   <div class="pj-public">
     <header class="pj-public__top">
       <Brand href="/" />
-      <div class="pj-row" style="--pj-row-gap: var(--pj-space-1)">
+      <div class="pj-public__tools">
+        <span class="pj-public__tagline">{t('landing.tagline')}</span>
         <LocaleSwitcher />
         <ThemeToggle />
+        {
+          login && !viewer && (
+            <a class="pj-btn pj-btn--primary pj-public__login" href="/login">
+              {t('landing.ctaLogin')}
+            </a>
+          )
+        }
       </div>
     </header>
     <main id="main" class="pj-public__main" tabindex="-1">
       <slot />
     </main>
-    <footer class="pj-public__foot">
-      <span><span class="pj-wordmark">pajarito</span> · {t('brand.slogan')}</span>
-      <span>{t('landing.footer')}</span>
-    </footer>
+    {
+      footer && (
+        <footer class="pj-public__foot">
+          <Brand href={null} size="sm" />
+          <span>{t('landing.footer')}</span>
+        </footer>
+      )
+    }
   </div>
   <Toast />
   <script src="../scripts/enhance.ts"></script>

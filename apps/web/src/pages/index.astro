@@ -1,48 +1,126 @@
 ---
 import PublicLayout from '../layouts/PublicLayout.astro';
 import Icon from '../components/Icon.astro';
-import isoDark from '@pajarito/design-system/brand/isotype-inverse-transparent.svg?url';
-import isoLight from '@pajarito/design-system/brand/isotype-monochrome-transparent.svg?url';
+import { typeIcon } from '../lib/type-icons';
 
 if (Astro.locals.viewer?.status === 'active') return Astro.redirect('/app', 303);
 const { t } = Astro.locals;
 const steps = ['publish', 'discover', 'propose', 'connect'] as const;
+
+/** Decorative sample tiles for the hero. Fixed demo figures, not data, hidden from assistive tech. */
+const samples = [
+  {
+    type: 'apartment',
+    place: 'Parque Miramar, Montevideo',
+    age: '2 h',
+    from: 'USD 220.000',
+    cur: 'USD',
+    max: '300.000',
+    beds: 2,
+    purpose: 'residence',
+    stage: 'ready',
+    ref: 'REQ-1042',
+    count: 3,
+  },
+  {
+    type: 'land',
+    place: 'Pinares, Maldonado',
+    age: '1 d',
+    from: null,
+    cur: 'USD',
+    max: '260.000',
+    beds: null,
+    purpose: 'investment',
+    stage: 'any',
+    ref: 'REQ-1039',
+    count: 0,
+  },
+] as const;
 ---
 
-<PublicLayout>
+<PublicLayout footer login>
   <div class="pj-landing">
     <section class="pj-hero">
-      <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-5)">
-        <span class="pj-eyebrow">{t('landing.eyebrow')}</span>
+      <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-6)">
         <h1>{t('landing.title')}</h1>
-        <p class="pj-slogan">{t('brand.slogan')}</p>
         <p class="pj-hero__lead">{t('landing.lead')}</p>
         <div class="pj-row">
-          <a class="pj-btn pj-btn--primary" href="/login">{t('landing.ctaLogin')} <Icon name="arrow-right" /></a>
-          <a class="pj-btn" href="/invite">{t('landing.ctaInvite')}</a>
+          <a class="pj-btn pj-btn--primary pj-btn--lg" href="/login">{t('landing.ctaLogin')} <Icon name="arrow-right" /></a>
+          <a class="pj-btn pj-btn--lg" href="/invite">{t('landing.ctaInvite')}</a>
         </div>
       </div>
-      <div class="pj-hero__art" aria-hidden="true">
-        <img class="pj-brand__iso pj-brand__iso--dark" src={isoDark} alt="" width="246" height="184" />
-        <img class="pj-brand__iso pj-brand__iso--light" src={isoLight} alt="" width="246" height="184" />
+      <div class="pj-hero__art" aria-hidden="true" inert>
+        {
+          samples.map((d) => (
+            <article class="pj-demand" data-type={d.type}>
+              <div class="pj-demand__head">
+                <span class="pj-demand__mark">
+                  <Icon name={typeIcon[d.type] ?? 'layers'} size={20} />
+                </span>
+                <div class="pj-demand__heading">
+                  <span class="pj-demand__type">{t.dyn(`taxonomy.propertyType.${d.type}`)}</span>
+                  <span class="pj-demand__place">{d.place}</span>
+                </div>
+                <span class="pj-demand__age pj-num">{d.age}</span>
+              </div>
+              <div class="pj-demand__budgetbox">
+                <span class="pj-demand__from">{d.from ? t('demand.budgetFrom', { amount: d.from }) : t('demand.budgetUpTo')}</span>
+                <span class="pj-demand__budget pj-money">
+                  <small>{d.cur}</small>
+                  {d.max}
+                </span>
+              </div>
+              <ul class="pj-demand__facts">
+                <li class="pj-tag">
+                  <Icon name="bed" size={16} />
+                  {d.beds ? t('demand.bedrooms', { count: d.beds }) : t('demand.anyBedrooms')}
+                </li>
+                <li class="pj-tag">
+                  <Icon name="target" size={16} />
+                  {t.dyn(`taxonomy.purpose.${d.purpose}`)}
+                </li>
+                <li class="pj-tag">
+                  <Icon name="layers" size={16} />
+                  {t.dyn(`taxonomy.stage.${d.stage}`)}
+                </li>
+              </ul>
+              <div class="pj-demand__foot">
+                <span class="pj-demand__meta">
+                  <span class="pj-num pj-demand__refcode">{d.ref}</span>
+                  <span class="pj-demand__state">
+                    <Icon name="eye-off" size={14} />
+                    {t('demand.confidentialShort')}
+                  </span>
+                </span>
+                <span class="pj-demand__count">
+                  <Icon name="message" size={14} />
+                  <span class="pj-num">{d.count}</span>
+                </span>
+              </div>
+            </article>
+          ))
+        }
       </div>
     </section>
-    <ol class="pj-steps-grid">
-      {
-        steps.map((s) => (
-          <li>
-            <h3>{t(`landing.steps.${s}.title`)}</h3>
-            <p>{t(`landing.steps.${s}.body`)}</p>
-          </li>
-        ))
-      }
-    </ol>
-    <section class="pj-card pj-card--accent pj-row" style="align-items: flex-start; flex-wrap: nowrap;">
-      <Icon name="shield" size={24} class="pj-accent-icon" />
-      <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-2)">
-        <h2 class="pj-h3">{t('landing.privacyTitle')}</h2>
-        <p class="pj-muted">{t('landing.privacyBody')}</p>
+    <section class="pj-flow" aria-labelledby="how-title">
+      <h2 id="how-title">{t('landing.howTitle')}</h2>
+      <ol class="pj-steps-grid">
+        {
+          steps.map((s) => (
+            <li>
+              <h3>{t(`landing.steps.${s}.title`)}</h3>
+              <p>{t(`landing.steps.${s}.body`)}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+    <section class="pj-promise">
+      <div>
+        <span class="pj-promise__mark"><Icon name="eye-off" size={24} /></span>
+        <h2>{t('landing.privacyTitle')}</h2>
       </div>
+      <p>{t('landing.privacyBody')}</p>
     </section>
   </div>
 </PublicLayout>

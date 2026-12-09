@@ -111,6 +111,15 @@ const preview: DemandCard | null = review
         </button>
       </div>
 
+      <div class="pj-notice pj-notice--privacy">
+        <>
+          <Icon name="shield" />
+          <span>
+            <b>{t('privacy.clientTitle')}.</b> {t('privacy.clientBody')}
+          </span>
+        </>
+      </div>
+
       <section class="pj-card pj-form-section" aria-labelledby="s-property">
         <h2 id="s-property">{t('demand.fields.propertyType')}</h2>
         <fieldset class="pj-fieldset" aria-describedby={desc('property_type')}>
@@ -278,14 +287,6 @@ const preview: DemandCard | null = review
 
       <section class="pj-card pj-form-section" aria-labelledby="s-req">
         <h2 id="s-req">{t('demand.fields.requirements')}</h2>
-        <div class="pj-notice pj-notice--privacy">
-          <>
-            <Icon name="shield" />
-            <span>
-              <b>{t('privacy.clientTitle')}.</b> {t('privacy.clientBody')}
-            </span>
-          </>
-        </div>
         <PrivacyTextarea
           id="requirements"
           name="requirements"

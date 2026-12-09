@@ -4,7 +4,7 @@ import AppLayout from '../../layouts/AppLayout.astro';
 import Icon from '../../components/Icon.astro';
 import FormError from '../../components/FormError.astro';
 import AccountNav from '../../components/AccountNav.astro';
-import { ORGANIZATION_KINDS, PROFESSIONAL_CATEGORIES, containsContactInfo, fieldErrors, toErrorCode } from '@pajarito/domain';
+import { initials, ORGANIZATION_KINDS, PROFESSIONAL_CATEGORIES, containsContactInfo, fieldErrors, toErrorCode } from '@pajarito/domain';
 import type { TKey } from '@pajarito/domain/i18n';
 import { db } from '../../lib/data';
 import { formObject, readForm, setFlash } from '../../lib/http';
@@ -101,12 +101,35 @@ const canEditOrg = acct.orgRole === 'org_admin';
 ---
 
 <AppLayout title={t('account.title')} crumbs={[{ label: t('account.title') }]}>
-  <div class="pj-page-head">
-    <div>
-      <h1 class="pj-h1">{t('account.title')}</h1>
-      <p>{t('account.lead')}</p>
+  <section class="pj-card pj-profile-hero" aria-labelledby="profile-name">
+    <span class="pj-avatar" aria-hidden="true">{initials(acct.profile.display_name)}</span>
+    <div class="pj-profile-hero__body">
+      <div class="pj-profile-hero__name">
+        <h1 class="pj-h1" id="profile-name">{acct.profile.display_name}</h1>
+        <span class="pj-badge pj-badge--info">{t.dyn(`taxonomy.category.${acct.profile.category}`)}</span>
+      </div>
+      {acct.profile.headline && <p>{acct.profile.headline}</p>}
+      <div class="pj-profile-hero__facts">
+        {
+          acct.organization && (
+            <span>
+              <Icon name="building" size={16} />
+              {acct.organization.name}
+            </span>
+          )
+        }
+        {
+          acct.profile.city && (
+            <span>
+              <Icon name="map-pin" size={16} />
+              {acct.profile.city}
+            </span>
+          )
+        }
+      </div>
     </div>
-  </div>
+    <a class="pj-btn" href="#profile"><Icon name="pencil" size={16} />{t('account.sections.profile')}</a>
+  </section>
   <div class="pj-settings-grid">
     <AccountNav />
     <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-5)">

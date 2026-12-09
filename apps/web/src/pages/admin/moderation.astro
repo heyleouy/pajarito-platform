@@ -37,7 +37,7 @@ const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 120);
 const [reports, demands] = await Promise.all([db.admin.reports(supabase, 'open'), db.admin.demands(supabase, q || null, filter)]);
 ---
 
-<AdminLayout title={t('admin.moderation.title')}>
+<AdminLayout title={t('admin.moderation.title')} lead={t('admin.moderation.lead')}>
   <section aria-labelledby="rep" style="margin-bottom: var(--pj-space-8)">
     <h2 id="rep" class="pj-h3" style="margin-bottom: var(--pj-space-3)">{t('admin.moderation.reports')} <span class="pj-count">{reports.length}</span></h2>
     {
@@ -97,66 +97,49 @@ const [reports, demands] = await Promise.all([db.admin.reports(supabase, 'open')
   <section aria-labelledby="dem">
     <div class="pj-section-title">
       <h2 id="dem" class="pj-h3">{t('admin.moderation.demands')}</h2>
-      <nav class="pj-tabs" aria-label={t('admin.moderation.demands')}>
+      <nav class="pj-tabs pj-tabs--line" aria-label={t('admin.moderation.demands')}>
         <a class="pj-tab" href="/admin/moderation" aria-current={filter ? undefined : 'page'}>{t('admin.moderation.filterAll')}</a>
         <a class="pj-tab" href="/admin/moderation?demands=hidden" aria-current={filter ? 'page' : undefined}>{t('admin.moderation.filterHidden')}</a>
       </nav>
     </div>
-    <div class="pj-table-wrap pj-card pj-card--flush">
-      <table class="pj-table pj-table--stack">
-        <caption class="pj-sr-only">{t('admin.moderation.demands')}</caption>
-        <thead
-          ><tr
-            ><th scope="col">{t('demand.ref')}</th><th scope="col">{t('demand.fields.neighborhood')}</th><th scope="col">{t('demand.fields.budget')}</th><th
-              scope="col">{t('demand.fields.status')}</th
-            ><th scope="col">{t('admin.moderation.reports')}</th><th scope="col"><span class="pj-sr-only">{t('common.edit')}</span></th></tr
-          ></thead
-        >
-        <tbody>
-          {
-            demands.map((d) => (
-              <tr>
-                <th scope="row" data-label={t('demand.ref')}>
-                  <a class="pj-num" href={`/app/demands/${d.id}`}>
-                    {demandRef(d.ref)}
-                  </a>
-                </th>
-                <td data-label={t('demand.fields.neighborhood')}>
-                  {t.dyn(`taxonomy.propertyType.${d.property_type}`)} · {d.neighborhood}
-                </td>
-                <td data-label={t('demand.fields.budget')} class="pj-num">
-                  {formatMoneyCompact(d.budget_max, d.currency, locale)}
-                </td>
-                <td data-label={t('demand.fields.status')}>
-                  <StatusBadge kind="demand" status={d.status} />{' '}
-                  {d.moderation_hidden && (
-                    <span class="pj-badge pj-badge--danger">
-                      <Icon name="eye-off" size={12} /> {t('admin.moderation.hidden')}
-                    </span>
-                  )}
-                </td>
-                <td data-label={t('admin.moderation.reports')}>{t('admin.moderation.openReports', { count: Number(d.open_reports) })}</td>
-                <td>
-                  <form method="post">
-                    <input type="hidden" name="id" value={d.id} />
-                    {d.moderation_hidden ? (
-                      <button class="pj-btn pj-btn--sm" type="submit" name="intent" value="restore">
-                        <Icon name="eye" size={16} />
-                        {t('admin.moderation.restore')}
-                      </button>
-                    ) : (
-                      <button class="pj-btn pj-btn--sm pj-btn--ghost" type="submit" name="intent" value="hide">
-                        <Icon name="eye-off" size={16} />
-                        {t('admin.moderation.hide')}
-                      </button>
-                    )}
-                  </form>
-                </td>
-              </tr>
-            ))
-          }
-        </tbody>
-      </table>
-    </div>
+    <ul class="pj-card pj-card--flush pj-admin-list" aria-label={t('admin.moderation.demands')}>
+      {
+        demands.map((d) => (
+          <li class="pj-admin-row">
+            <div class="pj-admin-row__main">
+              <a class="pj-admin-row__title pj-mono" href={`/app/demands/${d.id}`}>
+                {demandRef(d.ref)}
+              </a>
+              <span class="pj-subtle pj-admin-row__sub">
+                {t.dyn(`taxonomy.propertyType.${d.property_type}`)} · {d.neighborhood} · {formatMoneyCompact(d.budget_max, d.currency, locale)}
+              </span>
+            </div>
+            <span class="pj-admin-row__meta">
+              <StatusBadge kind="demand" status={d.status} />
+              {d.moderation_hidden && (
+                <span class="pj-badge pj-badge--danger">
+                  <Icon name="eye-off" size={12} /> {t('admin.moderation.hidden')}
+                </span>
+              )}
+              <small class="pj-subtle">{t('admin.moderation.openReports', { count: Number(d.open_reports) })}</small>
+            </span>
+            <form method="post" class="pj-admin-row__actions">
+              <input type="hidden" name="id" value={d.id} />
+              {d.moderation_hidden ? (
+                <button class="pj-btn pj-btn--sm" type="submit" name="intent" value="restore">
+                  <Icon name="eye" size={16} />
+                  {t('admin.moderation.restore')}
+                </button>
+              ) : (
+                <button class="pj-btn pj-btn--sm pj-btn--ghost" type="submit" name="intent" value="hide">
+                  <Icon name="eye-off" size={16} />
+                  {t('admin.moderation.hide')}
+                </button>
+              )}
+            </form>
+          </li>
+        ))
+      }
+    </ul>
   </section>
 </AdminLayout>

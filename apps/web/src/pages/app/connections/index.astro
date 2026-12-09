@@ -1,4 +1,5 @@
 ---
+import { typeIcon } from '../../../lib/type-icons';
 import AppLayout from '../../../layouts/AppLayout.astro';
 import Icon from '../../../components/Icon.astro';
 import State from '../../../components/State.astro';
@@ -24,29 +25,49 @@ const rows = await db.listConnections(supabase);
         </a>
       </State>
     ) : (
-      <ul class="pj-card pj-card--flush pj-list pj-list--divided">
-        {rows.map((c) => (
-          <li>
-            <a class="pj-row-link" href={`/app/connections/${c.match_id}`}>
-              <span class="pj-avatar" aria-hidden="true">
-                {initials(c.counterpart_name)}
-              </span>
-              <div>
-                <b class="pj-truncate">{c.counterpart_name}</b>
-                <span class="pj-subtle pj-truncate">
-                  {t.dyn(`taxonomy.category.${c.counterpart_category}`)}
-                  {c.counterpart_organization ? ` · ${c.counterpart_organization}` : ''}
+      <ul class="pj-conn-grid">
+        {rows.map((c) => {
+          const title = t('demand.detailTitle', { type: t.dyn(`taxonomy.propertyType.${c.property_type}`), neighborhood: c.neighborhood });
+          return (
+            <li class="pj-conn" data-type={c.property_type}>
+              <div class="pj-conn__who">
+                <span class="pj-avatar pj-avatar--lg" aria-hidden="true">
+                  {initials(c.counterpart_name)}
                 </span>
-                <span class="pj-subtle pj-truncate">
-                  <span class="pj-num">{demandRef(c.demand_ref)}</span> · {t.dyn(`taxonomy.propertyType.${c.property_type}`)} · {c.neighborhood} ·{' '}
-                  {formatMoneyCompact(c.budget_max, c.currency, locale)}
+                <div class="pj-conn__name">
+                  <b>{c.counterpart_name}</b>
+                  <span class="pj-subtle">
+                    {c.counterpart_organization ? `${c.counterpart_organization} · ` : ''}
+                    {t.dyn(`taxonomy.category.${c.counterpart_category}`)}
+                  </span>
+                </div>
+              </div>
+              <div class="pj-conn__demand">
+                <span class="pj-demand__mark" aria-hidden="true">
+                  <Icon name={typeIcon[c.property_type] ?? 'layers'} size={18} />
+                </span>
+                <span class="pj-conn__demandtext">
+                  <b>{title}</b>
+                  <span class="pj-subtle">
+                    {formatMoneyCompact(c.budget_max, c.currency, locale)} · <span class="pj-num pj-prop__ref">{demandRef(c.demand_ref)}</span>
+                  </span>
                 </span>
               </div>
-              <span class="pj-subtle pj-hide-mobile">{t('connection.since', { date: formatDate(c.created_at, locale) })}</span>
-              <Icon name="chevron-right" size={18} />
-            </a>
-          </li>
-        ))}
+              <div class="pj-conn__foot">
+                <span class="pj-subtle">
+                  <Icon name="calendar" size={14} />
+                  {t('connection.since', { date: formatDate(c.created_at, locale) })}
+                </span>
+                <Icon name="chevron-right" size={18} />
+              </div>
+              <a class="pj-row-link pj-prop__link" href={`/app/connections/${c.match_id}`}>
+                <span class="pj-sr-only">
+                  {c.counterpart_name} · {title}
+                </span>
+              </a>
+            </li>
+          );
+        })}
       </ul>
     )
   }

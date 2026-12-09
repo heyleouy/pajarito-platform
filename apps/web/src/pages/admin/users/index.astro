@@ -2,7 +2,7 @@
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import Icon from '../../../components/Icon.astro';
 import State from '../../../components/State.astro';
-import { ACCOUNT_STATUSES, formatRelative, type AccountStatus } from '@pajarito/domain';
+import { ACCOUNT_STATUSES, formatRelative, initials, type AccountStatus } from '@pajarito/domain';
 import { db } from '../../../lib/data';
 import { flashError, readForm, setFlash } from '../../../lib/http';
 
@@ -24,109 +24,100 @@ const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 120);
 const statusParam = Astro.url.searchParams.get('status');
 const status = ACCOUNT_STATUSES.includes(statusParam as AccountStatus) ? (statusParam as AccountStatus) : null;
 const users = await db.admin.users(supabase, q || null, status);
+const statusHref = (s: AccountStatus | null) => {
+  const sp = new URLSearchParams();
+  if (q) sp.set('q', q);
+  if (s) sp.set('status', s);
+  const qs = sp.toString();
+  return `/admin/users${qs ? `?${qs}` : ''}`;
+};
 ---
 
-<AdminLayout title={t('admin.users.title')}>
-  <form method="get" class="pj-row" role="search" style="margin-bottom: var(--pj-space-4)">
-    <label class="pj-sr-only" for="q">{t('admin.users.search')}</label>
-    <div class="pj-search" style="flex: 1; min-width: 220px">
-      <Icon name="search" /><input class="pj-input" id="q" name="q" type="search" value={q} placeholder={t('admin.users.search')} />
-    </div>
-    <label class="pj-sr-only" for="status">{t('admin.users.status')}</label>
-    <select class="pj-select" id="status" name="status" style="width: auto" data-autosubmit>
-      <option value="">{t('admin.audit.all')}</option>
+<AdminLayout title={t('admin.users.title')} lead={t('admin.usersCount', { count: users.length })}>
+  <div class="pj-admin-toolbar">
+    <form method="get" role="search" class="pj-admin-toolbar__search">
+      <label class="pj-sr-only" for="q">{t('admin.users.search')}</label>
+      <div class="pj-search">
+        <Icon name="search" /><input class="pj-input" id="q" name="q" type="search" value={q} placeholder={t('admin.users.search')} />
+      </div>
+      {status && <input type="hidden" name="status" value={status} />}
+      <button class="pj-btn pj-btn--sm" type="submit">{t('common.search')}</button>
+    </form>
+    <nav class="pj-tabs" aria-label={t('admin.users.status')}>
+      <a class="pj-tab" href={statusHref(null)} aria-current={status ? undefined : 'page'}>{t('admin.filterAllUsers')}</a>
       {
         ACCOUNT_STATUSES.map((s) => (
-          <option value={s} selected={status === s}>
+          <a class="pj-tab" href={statusHref(s)} aria-current={status === s ? 'page' : undefined}>
             {t(`taxonomy.accountStatus.${s}`)}
-          </option>
+          </a>
         ))
       }
-    </select>
-    <button class="pj-btn" type="submit">{t('common.search')}</button>
-  </form>
+    </nav>
+  </div>
   {
     users.length === 0 ? (
       <State icon="users" title={t('discover.empty.title')} />
     ) : (
-      <div class="pj-table-wrap pj-card pj-card--flush">
-        <table class="pj-table pj-table--stack">
-          <caption class="pj-sr-only">{t('admin.users.title')}</caption>
-          <thead>
-            <tr>
-              <>
-                <th scope="col">{t('admin.users.name')}</th>
-                <th scope="col">{t('admin.users.organization')}</th>
-                <th scope="col">{t('admin.users.status')}</th>
-                <th scope="col">{t('admin.users.lastSeen')}</th>
-                <th scope="col">{t('admin.users.activity')}</th>
-                <th scope="col">
-                  <span class="pj-sr-only">{t('common.edit')}</span>
-                </th>
-              </>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((u) => (
-              <tr>
-                <th scope="row" data-label={t('admin.users.name')}>
-                  <b>{u.display_name}</b> {u.is_admin && <span class="pj-badge pj-badge--info">{t('admin.users.adminBadge')}</span>}
-                  <br />
-                  <span class="pj-subtle">
-                    {t.dyn(`taxonomy.category.${u.category}`)} · {u.email}
-                  </span>
-                </th>
-                <td data-label={t('admin.users.organization')}>
-                  {u.organization_id ? (
-                    <a class="pj-link" href={`/admin/organizations/${u.organization_id}`}>
-                      {u.organization}
-                    </a>
+      <ul class="pj-card pj-card--flush pj-admin-list" aria-label={t('admin.users.title')}>
+        {users.map((u) => (
+          <li class="pj-admin-row">
+            <span class="pj-avatar" aria-hidden="true">
+              {initials(u.display_name)}
+            </span>
+            <div class="pj-admin-row__main">
+              <a class="pj-admin-row__title" href={`/admin/users/${u.user_id}`}>
+                {u.display_name}
+              </a>
+              {u.is_admin && (
+                <span class="pj-admin-row__shield" title={t('admin.users.adminBadge')}>
+                  <Icon name="shield" size={16} />
+                  <span class="pj-sr-only">{t('admin.users.adminBadge')}</span>
+                </span>
+              )}
+              <span class="pj-subtle pj-admin-row__sub">
+                {u.organization_id ? (
+                  <a class="pj-link" href={`/admin/organizations/${u.organization_id}`}>
+                    {u.organization}
+                  </a>
+                ) : (
+                  t.dyn(`taxonomy.category.${u.category}`)
+                )}
+                · {u.email}
+              </span>
+            </div>
+            <span class="pj-admin-row__meta">
+              {u.org_role ? t.dyn(`taxonomy.orgRole.${u.org_role}`) : '—'}
+              <small class="pj-subtle">
+                {u.last_seen_at ? formatRelative(u.last_seen_at, locale) : t('admin.users.never')} ·{' '}
+                {t('admin.users.activityValue', { demands: u.demand_count, proposals: u.proposal_count })}
+              </small>
+            </span>
+            <span class:list={['pj-badge', u.status === 'active' ? 'pj-badge--active' : 'pj-badge--danger']}>
+              {t.dyn(`taxonomy.accountStatus.${u.status}`)}
+            </span>
+            <div class="pj-admin-row__actions">
+              <a class="pj-btn pj-btn--sm pj-btn--ghost" href={`/admin/users/${u.user_id}`}>
+                <Icon name="pencil" size={16} />
+                {t('admin.members.edit')}
+              </a>
+              {u.user_id !== user!.id && (
+                <form method="post">
+                  <input type="hidden" name="user_id" value={u.user_id} />
+                  {u.status === 'active' ? (
+                    <button class="pj-btn pj-btn--sm pj-btn--danger" type="submit" name="status" value="suspended">
+                      {t('admin.users.suspend')}
+                    </button>
                   ) : (
-                    '—'
+                    <button class="pj-btn pj-btn--sm" type="submit" name="status" value="active">
+                      {t('admin.users.activate')}
+                    </button>
                   )}
-                  {u.org_role && (
-                    <>
-                      <br />
-                      <span class="pj-subtle">{t.dyn(`taxonomy.orgRole.${u.org_role}`)}</span>
-                    </>
-                  )}
-                </td>
-                <td data-label={t('admin.users.status')}>
-                  <span class:list={['pj-badge', u.status === 'active' ? 'pj-badge--active' : 'pj-badge--danger']}>
-                    {t.dyn(`taxonomy.accountStatus.${u.status}`)}
-                  </span>
-                </td>
-                <td data-label={t('admin.users.lastSeen')}>{u.last_seen_at ? formatRelative(u.last_seen_at, locale) : t('admin.users.never')}</td>
-                <td data-label={t('admin.users.activity')} class="pj-num">
-                  {t('admin.users.activityValue', { demands: u.demand_count, proposals: u.proposal_count })}
-                </td>
-                <td>
-                  <div class="pj-row" style="--pj-row-gap: var(--pj-space-1); flex-wrap: nowrap">
-                    <a class="pj-btn pj-btn--sm pj-btn--ghost" href={`/admin/users/${u.user_id}`}>
-                      <Icon name="pencil" size={16} />
-                      {t('admin.members.edit')}
-                    </a>
-                    {u.user_id !== user!.id && (
-                      <form method="post">
-                        <input type="hidden" name="user_id" value={u.user_id} />
-                        {u.status === 'active' ? (
-                          <button class="pj-btn pj-btn--sm pj-btn--danger" type="submit" name="status" value="suspended">
-                            {t('admin.users.suspend')}
-                          </button>
-                        ) : (
-                          <button class="pj-btn pj-btn--sm" type="submit" name="status" value="active">
-                            {t('admin.users.activate')}
-                          </button>
-                        )}
-                      </form>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                </form>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
     )
   }
 </AdminLayout>

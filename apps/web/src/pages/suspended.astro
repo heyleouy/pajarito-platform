@@ -8,12 +8,12 @@ Astro.response.status = 403;
 ---
 
 <PublicLayout title={t('auth.suspendedTitle')}>
-  <div class="pj-auth-card">
-    <div class="pj-state pj-state--permission">
-      <Icon name="ban" />
-      <h1 class="pj-h2">{t('auth.suspendedTitle')}</h1>
-      <p>{t('auth.suspendedBody')}</p>
-      <form method="post" action="/logout"><button class="pj-btn" type="submit">{t('common.signOut')}</button></form>
-    </div>
+  <div class="pj-system pj-system--warn">
+    <span class="pj-system__mark" aria-hidden="true"><Icon name="ban" size={28} /></span>
+    <h1 class="pj-system__title">{t('auth.suspendedTitle')}</h1>
+    <p>{t('auth.suspendedBody')}</p>
+    <form class="pj-system__actions" method="post" action="/logout">
+      <button class="pj-btn pj-btn--primary pj-btn--lg" type="submit">{t('common.signOut')}</button>
+    </form>
   </div>
 </PublicLayout>

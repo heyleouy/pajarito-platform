@@ -127,161 +127,182 @@ const breakdown = demand?.proposal_breakdown ?? {};
           </a>
         </State>
       ) : (
-        <div class="pj-two-col">
-          <article class="pj-card" style="padding: var(--pj-space-6)">
-            <DemandSummary demand={demand} />
-          </article>
+        <>
+          <a class="pj-backlink" href={demand.is_mine ? '/app/my-demands' : '/app/discover'}>
+            <Icon name="arrow-left" size={16} />
+            {demand.is_mine ? t('nav.myDemands') : t('nav.discover')}
+          </a>
+          <div class="pj-two-col pj-two-col--detail">
+            <article class="pj-card pj-detail-card">
+              <DemandSummary demand={demand} />
+            </article>
 
-          <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-4)">
-            {formError && (
-              <div class="pj-notice pj-notice--danger" role="alert">
-                <Icon name="circle-alert" />
-                <span>{t.dyn(`errors.codes.${formError}`)}</span>
-              </div>
-            )}
-
-            {demand.is_mine ? (
-              <section class="pj-card pj-stack" aria-labelledby="manage-title">
-                <h2 id="manage-title" class="pj-h3">
-                  {t('myDemands.title')}
-                </h2>
-                {demand.status === 'active' && (
-                  <dl class="pj-dl">
-                    {Object.entries(breakdown).map(([status, n]) => (
-                      <div>
-                        <dt>
-                          <StatusBadge kind="proposal" status={status as never} />
-                        </dt>
-                        <dd class="pj-num">{n}</dd>
-                      </div>
+            <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-4)">
+              {!demand.is_mine && (
+                <section class="pj-how" aria-labelledby="how-title">
+                  <h2 id="how-title" class="pj-h3">
+                    {t('demand.how.title')}
+                  </h2>
+                  <ol class="pj-how__steps">
+                    {(['1', '2', '3'] as const).map((n) => (
+                      <li>
+                        <b>{t.dyn(`demand.how.step${n}`)}</b>
+                        <span>{t.dyn(`demand.how.step${n}Body`)}</span>
+                      </li>
                     ))}
-                  </dl>
-                )}
-                <div class="pj-actions-bar">
-                  <a class="pj-btn pj-btn--primary" href={`/app/proposals?tab=received&demand=${demand.id}`}>
-                    <Icon name="inbox" />
-                    {t('demand.actions.viewProposals')}
-                  </a>
-                  {(demand.status === 'draft' || demand.status === 'active') && (
-                    <a class="pj-btn" href={`${self}/edit`}>
-                      <Icon name="pencil" />
-                      {t('demand.actions.edit')}
-                    </a>
-                  )}
-                  {demand.status === 'draft' && (
-                    <form method="post">
-                      <button class="pj-btn" type="submit" name="intent" value="publish">
-                        <Icon name="send" />
-                        {t('demand.actions.publish')}
-                      </button>
-                    </form>
-                  )}
-                  {demand.status === 'active' && (
-                    <a class="pj-btn" href={`?confirm=close#dlg-close`} data-open-dialog="dlg-close">
-                      <Icon name="lock" />
-                      {t('demand.actions.close')}
-                    </a>
-                  )}
-                  {demand.status !== 'archived' && (
-                    <a class="pj-btn pj-btn--ghost" href={`?confirm=archive#dlg-archive`} data-open-dialog="dlg-archive">
-                      <Icon name="archive" />
-                      {t('demand.actions.archive')}
-                    </a>
-                  )}
+                  </ol>
+                </section>
+              )}
+              {formError && (
+                <div class="pj-notice pj-notice--danger" role="alert">
+                  <Icon name="circle-alert" />
+                  <span>{t.dyn(`errors.codes.${formError}`)}</span>
                 </div>
-                <ConfirmDialog
-                  id="close"
-                  title={t('demand.confirm.closeTitle')}
-                  body={t('demand.confirm.closeBody')}
-                  confirmLabel={t('demand.actions.close')}
-                  intent="close"
-                  danger
-                />
-                <ConfirmDialog
-                  id="archive"
-                  title={t('demand.confirm.archiveTitle')}
-                  body={t('demand.confirm.archiveBody')}
-                  confirmLabel={t('demand.actions.archive')}
-                  intent="archive"
-                />
-              </section>
-            ) : demand.my_proposal ? (
-              <section class="pj-card pj-stack" aria-labelledby="mine-title">
-                <h2 id="mine-title" class="pj-h3">
-                  {t('proposal.alreadySent')}
-                </h2>
-                <StatusBadge kind="proposal" status={demand.my_proposal.status} />
-                <a class="pj-btn pj-btn--primary" href={`/app/proposals/${demand.my_proposal.id}`}>
-                  {t('demand.actions.viewMyProposal')}
-                  <Icon name="arrow-right" />
-                </a>
-              </section>
-            ) : demand.can_propose ? (
-              <section class="pj-card" aria-labelledby="propose-title" id="propose">
-                <form method="post" class="pj-stack" novalidate>
-                  <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-1)">
-                    <h2 id="propose-title" class="pj-h3">
-                      {t('proposal.form.title')}
-                    </h2>
-                    <p class="pj-muted">{t('proposal.form.lead')}</p>
-                  </div>
-                  <input type="hidden" name="idempotency_key" value={idempotencyKey} />
-                  <PrivacyTextarea
-                    id="message"
-                    name="message"
-                    label={t('proposal.form.message')}
-                    value={message}
-                    placeholder={t('proposal.form.placeholder')}
-                    hint={t('proposal.form.hint')}
-                    maxlength={800}
-                    minlength={10}
-                    required
-                    error={errors.message}
-                  />
-                  <div class="pj-notice pj-notice--privacy">
-                    <Icon name="lock" />
-                    <span>{t('privacy.contactProtected')}</span>
-                  </div>
-                  <button class="pj-btn pj-btn--primary pj-btn--block" type="submit" name="intent" value="propose">
-                    <Icon name="send" />
-                    {t('proposal.form.submit')}
-                  </button>
-                </form>
-              </section>
-            ) : null}
+              )}
 
-            {!demand.is_mine && (
-              <details class="pj-card">
-                <summary class="pj-row" style="cursor: pointer">
-                  <Icon name="flag" size={16} />
-                  {t('demand.actions.report')}
-                </summary>
-                <form method="post" class="pj-stack" style="margin-top: var(--pj-space-4)">
-                  <p class="pj-muted">{t('demand.report.lead')}</p>
-                  <div class="pj-field">
-                    <label class="pj-label" for="reason">
-                      {t('demand.report.reason')}
-                    </label>
-                    <select class="pj-select" id="reason" name="reason" required>
-                      {REPORT_REASONS.map((r) => (
-                        <option value={r}>{t(`taxonomy.reportReason.${r}`)}</option>
+              {demand.is_mine ? (
+                <section class="pj-card pj-stack" aria-labelledby="manage-title">
+                  <h2 id="manage-title" class="pj-h3">
+                    {t('myDemands.title')}
+                  </h2>
+                  {demand.status === 'active' && (
+                    <dl class="pj-dl">
+                      {Object.entries(breakdown).map(([status, n]) => (
+                        <div>
+                          <dt>
+                            <StatusBadge kind="proposal" status={status as never} />
+                          </dt>
+                          <dd class="pj-num">{n}</dd>
+                        </div>
                       ))}
-                    </select>
+                    </dl>
+                  )}
+                  <div class="pj-actions-bar">
+                    <a class="pj-btn pj-btn--primary" href={`/app/proposals?tab=received&demand=${demand.id}`}>
+                      <Icon name="inbox" />
+                      {t('demand.actions.viewProposals')}
+                    </a>
+                    {(demand.status === 'draft' || demand.status === 'active') && (
+                      <a class="pj-btn" href={`${self}/edit`}>
+                        <Icon name="pencil" />
+                        {t('demand.actions.edit')}
+                      </a>
+                    )}
+                    {demand.status === 'draft' && (
+                      <form method="post">
+                        <button class="pj-btn" type="submit" name="intent" value="publish">
+                          <Icon name="send" />
+                          {t('demand.actions.publish')}
+                        </button>
+                      </form>
+                    )}
+                    {demand.status === 'active' && (
+                      <a class="pj-btn" href={`?confirm=close#dlg-close`} data-open-dialog="dlg-close">
+                        <Icon name="lock" />
+                        {t('demand.actions.close')}
+                      </a>
+                    )}
+                    {demand.status !== 'archived' && (
+                      <a class="pj-btn pj-btn--ghost" href={`?confirm=archive#dlg-archive`} data-open-dialog="dlg-archive">
+                        <Icon name="archive" />
+                        {t('demand.actions.archive')}
+                      </a>
+                    )}
                   </div>
-                  <div class="pj-field">
-                    <label class="pj-label" for="details">
-                      {t('demand.report.details')} <span class="pj-optional">({t('common.optional')})</span>
-                    </label>
-                    <textarea class="pj-textarea" id="details" name="details" rows="3" maxlength="1000" />
-                  </div>
-                  <button class="pj-btn" type="submit" name="intent" value="report">
-                    {t('demand.report.submit')}
-                  </button>
-                </form>
-              </details>
-            )}
+                  <ConfirmDialog
+                    id="close"
+                    title={t('demand.confirm.closeTitle')}
+                    body={t('demand.confirm.closeBody')}
+                    confirmLabel={t('demand.actions.close')}
+                    intent="close"
+                    danger
+                  />
+                  <ConfirmDialog
+                    id="archive"
+                    title={t('demand.confirm.archiveTitle')}
+                    body={t('demand.confirm.archiveBody')}
+                    confirmLabel={t('demand.actions.archive')}
+                    intent="archive"
+                  />
+                </section>
+              ) : demand.my_proposal ? (
+                <section class="pj-card pj-stack" aria-labelledby="mine-title">
+                  <h2 id="mine-title" class="pj-h3">
+                    {t('proposal.alreadySent')}
+                  </h2>
+                  <StatusBadge kind="proposal" status={demand.my_proposal.status} />
+                  <a class="pj-btn pj-btn--primary" href={`/app/proposals/${demand.my_proposal.id}`}>
+                    {t('demand.actions.viewMyProposal')}
+                    <Icon name="arrow-right" />
+                  </a>
+                </section>
+              ) : demand.can_propose ? (
+                <section class="pj-card" aria-labelledby="propose-title" id="propose">
+                  <form method="post" class="pj-stack" novalidate>
+                    <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-1)">
+                      <h2 id="propose-title" class="pj-h3">
+                        {t('proposal.form.title')}
+                      </h2>
+                      <p class="pj-muted">{t('proposal.form.lead')}</p>
+                    </div>
+                    <input type="hidden" name="idempotency_key" value={idempotencyKey} />
+                    <PrivacyTextarea
+                      id="message"
+                      name="message"
+                      label={t('proposal.form.message')}
+                      value={message}
+                      placeholder={t('proposal.form.placeholder')}
+                      hint={t('proposal.form.hint')}
+                      maxlength={800}
+                      minlength={10}
+                      required
+                      error={errors.message}
+                    />
+                    <div class="pj-notice pj-notice--privacy">
+                      <Icon name="lock" />
+                      <span>{t('privacy.contactProtected')}</span>
+                    </div>
+                    <button class="pj-btn pj-btn--primary pj-btn--block" type="submit" name="intent" value="propose">
+                      <Icon name="send" />
+                      {t('proposal.form.submit')}
+                    </button>
+                  </form>
+                </section>
+              ) : null}
+
+              {!demand.is_mine && (
+                <details class="pj-card">
+                  <summary class="pj-row" style="cursor: pointer">
+                    <Icon name="flag" size={16} />
+                    {t('demand.actions.report')}
+                  </summary>
+                  <form method="post" class="pj-stack" style="margin-top: var(--pj-space-4)">
+                    <p class="pj-muted">{t('demand.report.lead')}</p>
+                    <div class="pj-field">
+                      <label class="pj-label" for="reason">
+                        {t('demand.report.reason')}
+                      </label>
+                      <select class="pj-select" id="reason" name="reason" required>
+                        {REPORT_REASONS.map((r) => (
+                          <option value={r}>{t(`taxonomy.reportReason.${r}`)}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div class="pj-field">
+                      <label class="pj-label" for="details">
+                        {t('demand.report.details')} <span class="pj-optional">({t('common.optional')})</span>
+                      </label>
+                      <textarea class="pj-textarea" id="details" name="details" rows="3" maxlength="1000" />
+                    </div>
+                    <button class="pj-btn" type="submit" name="intent" value="report">
+                      {t('demand.report.submit')}
+                    </button>
+                  </form>
+                </details>
+              )}
+            </div>
           </div>
-        </div>
+        </>
       )}
       <script src="../../../scripts/privacy-fields.ts" />
     </AppLayout>

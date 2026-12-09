@@ -1,6 +1,7 @@
 ---
 /** Org admins: their organization's members (role, status) and invitations. Others get 404 from the RPC. */
 import AppLayout from '../../layouts/AppLayout.astro';
+import Icon from '../../components/Icon.astro';
 import AccountNav from '../../components/AccountNav.astro';
 import InviteForm from '../../components/InviteForm.astro';
 import PendingInvitations from '../../components/PendingInvitations.astro';
@@ -39,11 +40,12 @@ const team = await db.team.get(supabase);
 ---
 
 <AppLayout title={t('team.title')} crumbs={[{ label: t('account.title'), href: '/app/profile' }, { label: t('team.title') }]} wide>
-  <div class="pj-page-head">
+  <div class="pj-page-head pj-page-head--narrow">
     <div>
       <h1 class="pj-h1">{t('team.title')}</h1>
       <p>{t('team.lead', { organization: team.organization.name })}</p>
     </div>
+    <a class="pj-btn pj-btn--primary" href="#inv-title"><Icon name="plus" />{t('dashboard.quickInvite')}</a>
   </div>
   <div class="pj-settings-grid">
     <AccountNav />

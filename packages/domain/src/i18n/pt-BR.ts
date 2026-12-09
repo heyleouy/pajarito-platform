@@ -68,6 +68,8 @@ const pt = {
     eyebrow: 'Rede profissional privada · Piloto por convite',
     title: 'A demanda imobiliária, visível e organizada.',
     lead: 'Publique o que seu cliente procura sem revelar a identidade dele. Encontre pedidos ativos e envie propostas privadas. O contato só é liberado quando as duas partes aceitam.',
+    tagline: 'Rede privada · somente por convite',
+    howTitle: 'Como funciona',
     ctaLogin: 'Entrar',
     ctaInvite: 'Tenho um convite',
     steps: {
@@ -169,6 +171,7 @@ const pt = {
     quickInvite: 'Convidar colega',
     seeInDiscover: 'Ver em Explorar',
     newTitle: 'Novos nas últimas 24 h',
+    newEmpty: 'Nenhum pedido novo nas últimas 24 h.',
   },
   taxonomy: {
     category: {
@@ -282,6 +285,15 @@ const pt = {
     proposals: { zero: 'Sem propostas', one: '{count} proposta', other: '{count} propostas' },
     mine: 'Seu pedido',
     historicalNotice: 'Este pedido não está mais ativo. É exibido como referência histórica e não aceita propostas.',
+    how: {
+      title: 'Como funciona uma proposta',
+      step1: 'Você envia uma proposta privada',
+      step1Body: 'Só quem publicou a vê',
+      step2: 'Confirma o interesse',
+      step2Body: 'Avisamos você na hora',
+      step3: 'Ambos aceitam a conexão',
+      step3Body: 'Só então os contatos são compartilhados',
+    },
     hiddenNotice: 'Este pedido foi ocultado pela moderação e não aparece nas buscas.',
     detailTitle: '{type} em {neighborhood}',
     requirements: 'Requisitos adicionais',
@@ -517,6 +529,8 @@ const pt = {
   },
   notifications: {
     title: 'Notificações',
+    allRead: 'Tudo lido',
+    groups: { today: 'Hoje', yesterday: 'Ontem', week: 'Esta semana', earlier: 'Antes' },
     markAllRead: 'Marcar todas como lidas',
     markRead: 'Marcar como lida',
     empty: { title: 'Tudo em dia', body: 'Você não tem notificações.' },
@@ -598,6 +612,13 @@ const pt = {
     lead: 'Operação do piloto privado.',
     nav: { dashboard: 'Resumo', organizations: 'Organizações', users: 'Usuários', invitations: 'Convites', moderation: 'Moderação', audit: 'Auditoria' },
     privacyNote: 'A administração não acessa contatos privados nem o conteúdo de propostas e respostas.',
+    backToApp: 'Voltar ao app',
+    badge: 'Admin',
+    review: { title: '{count} pedidos denunciados aguardam revisão', oldest: 'Mais antigo: {when}', cta: 'Revisar' },
+    recent: { title: 'Atividade recente', all: 'Ver auditoria' },
+    usersCount: '{count} usuários na rede',
+    filterAllUsers: 'Todos',
+    filterAllInvitations: 'Todas',
     metrics: {
       title: 'Métricas do piloto',
       professionals: 'Profissionais ativos',
@@ -634,6 +655,7 @@ const pt = {
     },
     invitations: {
       title: 'Convites',
+      leadShort: 'Todos os convites da rede, por organização.',
       lead: 'Os convites não são enviados por e-mail no ambiente de demonstração. Copie o link e compartilhe por um canal de confiança.',
       email: 'E-mail',
       category: 'Atividade',
@@ -690,6 +712,7 @@ const pt = {
     },
     moderation: {
       title: 'Moderação',
+      lead: 'Pedidos denunciados pela rede.',
       reports: 'Denúncias',
       demands: 'Pedidos',
       reason: 'Motivo',
@@ -734,6 +757,7 @@ const pt = {
   },
   errors: {
     title: 'Algo deu errado',
+    code: 'Erro {code}',
     notFoundTitle: 'Não encontramos esta página',
     notFoundBody: 'Ela pode não existir ou você pode não ter permissão para vê-la.',
     forbiddenTitle: 'Acesso restrito',

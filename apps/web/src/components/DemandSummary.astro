@@ -1,8 +1,9 @@
 ---
 /** Demand facts block shared by the detail page and the Discover preview pane. */
+import { typeIcon } from '../lib/type-icons';
 import Icon from './Icon.astro';
 import StatusBadge from './StatusBadge.astro';
-import { demandRef, formatBudget, formatDate, formatRelative } from '@pajarito/domain';
+import { demandRef, formatDate, formatMoney } from '@pajarito/domain';
 import type { DemandCard } from '../lib/data';
 
 interface Props {
@@ -19,32 +20,33 @@ const beds =
       : d.bedrooms_min >= 4
         ? t('demand.bedroomsPlus', { count: d.bedrooms_min })
         : t('demand.bedrooms', { count: d.bedrooms_min });
+const ranged = d.budget_min !== null && Number(d.budget_min) > 0 && Number(d.budget_min) !== Number(d.budget_max);
+const money = (n: number | string) => new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Number(n));
 const title = t('demand.detailTitle', { type: t.dyn(`taxonomy.propertyType.${d.property_type}`), neighborhood: d.neighborhood });
 const facts = [
+  { icon: 'shopping-bag' as const, label: t('demand.fields.operation'), value: t.dyn('taxonomy.operation.purchase') },
   { icon: 'building' as const, label: t('demand.fields.propertyType'), value: t.dyn(`taxonomy.propertyType.${d.property_type}`) },
   { icon: 'map-pin' as const, label: t('demand.fields.neighborhood'), value: `${d.neighborhood}, ${d.city}` },
   { icon: 'bed' as const, label: t('demand.fields.bedrooms'), value: beds },
   { icon: 'target' as const, label: t('demand.fields.purpose'), value: d.purpose ? t.dyn(`taxonomy.purpose.${d.purpose}`) : '—' },
-  { icon: 'layers' as const, label: t('demand.fields.stage'), value: d.development_stage ? t.dyn(`taxonomy.stage.${d.development_stage}`) : '—' },
-  { icon: 'calendar' as const, label: t('demand.fields.publishedAt'), value: d.published_at ? formatDate(d.published_at, locale) : '—' },
+  { icon: 'hard-hat' as const, label: t('demand.fields.stage'), value: d.development_stage ? t.dyn(`taxonomy.stage.${d.development_stage}`) : '—' },
 ];
 ---
 
-<div class="pj-demand-hero">
-  <div class="pj-row pj-between">
-    <span class="pj-eyebrow pj-num"
-      >{
-        [d.ref ? demandRef(d.ref) : null, d.published_at ? t('demand.publishedAgo', { ago: formatRelative(d.published_at, locale) }) : null]
-          .filter(Boolean)
-          .join(' · ')
-      }</span
-    >
-    <StatusBadge kind="demand" status={d.status} />
+<div class="pj-demand-hero" data-type={d.property_type}>
+  <div class="pj-demand-hero__head">
+    <span class="pj-demand__mark pj-demand__mark--lg" aria-hidden="true"><Icon name={typeIcon[d.property_type] ?? 'layers'} size={26} /></span>
+    <div class="pj-demand-hero__title">
+      <div class="pj-row" style="--pj-row-gap: var(--pj-space-2)">
+        <span class="pj-eyebrow pj-num">{d.ref ? demandRef(d.ref) : ''}</span>
+        <StatusBadge kind="demand" status={d.status} />
+      </div>
+      {headingLevel === 1 ? <h1 class="pj-h1">{title}</h1> : headingLevel === 2 ? <h2 class="pj-h2">{title}</h2> : <h3 class="pj-h2">{title}</h3>}
+    </div>
   </div>
-  {headingLevel === 1 ? <h1 class="pj-h1">{title}</h1> : headingLevel === 2 ? <h2 class="pj-h2">{title}</h2> : <h3 class="pj-h2">{title}</h3>}
-  <div>
-    <span class="pj-subtle">{t('demand.fields.budget')} · {t.dyn(`taxonomy.operation.purchase`)}</span>
-    <div class="pj-demand-hero__budget pj-money">{formatBudget(d.budget_min, d.budget_max, d.currency, locale, t('demand.upTo'))}</div>
+  <div class="pj-demand-hero__budgetbox">
+    <span class="pj-subtle">{ranged ? t('demand.budgetFrom', { amount: formatMoney(d.budget_min, d.currency, locale) }) : t('demand.budgetUpTo')}</span>
+    <div class="pj-demand-hero__budget pj-money"><small>{d.currency}</small>{' '}{money(d.budget_max)}</div>
   </div>
   {
     (d.status === 'closed' || d.status === 'archived') && (
@@ -83,7 +85,7 @@ const facts = [
       }
     </dl>
   </section>
-  <section class="pj-stack" style="--pj-stack-gap: var(--pj-space-2)">
+  <section class="pj-stack pj-demand-hero__req" style="--pj-stack-gap: var(--pj-space-2)">
     <h2 class="pj-h3">{t('demand.requirements')}</h2>
     <p class:list={[{ 'pj-muted': !d.requirements }]} style="white-space: pre-line">{d.requirements || t('demand.noRequirements')}</p>
   </section>
@@ -93,6 +95,14 @@ const facts = [
       <span class="pj-subtle">{t('demand.publishedBy')}</span>
       <b>{d.is_mine ? t('demand.mine') : t.dyn(`taxonomy.category.${d.publisher_category}`)}</b>
     </div>
-    <span class="pj-tag" style="margin-left: auto"><Icon name="lock" size={14} />{t('demand.confidentialClient')}</span>
+    <span class="pj-tag" style="margin-left: auto"><Icon name="eye-off" size={14} />{t('demand.confidentialClient')}</span>
   </div>
+  {
+    d.published_at && (
+      <p class="pj-demand-hero__date">
+        <Icon name="calendar" size={14} />
+        {t('demand.fields.publishedAt')}: {formatDate(d.published_at, locale)}
+      </p>
+    )
+  }
 </div>

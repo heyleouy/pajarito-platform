@@ -1,10 +1,15 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
-import { formatDate } from '@pajarito/domain';
+import Icon from '../../components/Icon.astro';
+import { formatDate, formatRelative, isAuditAction } from '@pajarito/domain';
 import { db } from '../../lib/data';
 
 const { t, locale, supabase } = Astro.locals;
-const m = await db.admin.metrics(supabase);
+const [m, openReports, auditAll] = await Promise.all([db.admin.metrics(supabase), db.admin.reports(supabase, 'open'), db.admin.audit(supabase, null)]);
+const recent = auditAll.slice(0, 5);
+const oldestReport = openReports.reduce<string | null>((acc, r) => (acc === null || r.created_at < acc ? r.created_at : acc), null);
+const clock = (iso: string) => formatDate(iso, locale, { hour: '2-digit', minute: '2-digit' });
+const actionLabel = (a: string) => (isAuditAction(a) ? t.dyn(`taxonomy.auditAction.${a}`) : a);
 const tot = m.totals;
 const pct = (v: number | null | undefined) =>
   v === null || v === undefined ? '—' : new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(Number(v));
@@ -27,17 +32,59 @@ const cards = [
 const max = Math.max(1, ...m.monthly.map((r) => r.qualified_connections));
 ---
 
-<AdminLayout title={t('admin.metrics.title')}>
-  <section class="pj-metric-grid" aria-label={t('admin.metrics.title')} style="margin-bottom: var(--pj-space-6)">
+<AdminLayout title={t('admin.metrics.title')} lead={t('admin.lead')}>
+  {
+    openReports.length > 0 && (
+      <section class="pj-admin-alert" aria-label={t('admin.review.title', { count: openReports.length })}>
+        <span class="pj-admin-alert__icon" aria-hidden="true">
+          <Icon name="flag" />
+        </span>
+        <div>
+          <p class="pj-admin-alert__title">{t('admin.review.title', { count: openReports.length })}</p>
+          {oldestReport && <p class="pj-muted">{t('admin.review.oldest', { when: formatRelative(oldestReport, locale) })}</p>}
+        </div>
+        <a class="pj-btn pj-btn--primary" href="/admin/moderation">
+          {t('admin.review.cta')}
+          <Icon name="arrow-right" />
+        </a>
+      </section>
+    )
+  }
+  <section class="pj-metric-grid pj-admin-stats" aria-label={t('admin.metrics.title')}>
     {
-      cards.map((c) => (
-        <div class="pj-card pj-stat">
+      cards.map((c, i) => (
+        <div class:list={['pj-card', 'pj-stat', { 'pj-stat--primary': i === 3 }]}>
           <>
-            <b>{c.value}</b>
             <span>{c.label}</span>
+            <b>{c.value}</b>
           </>
         </div>
       ))
+    }
+  </section>
+  <section class="pj-admin-recent" aria-labelledby="recent-title">
+    <div class="pj-section-title">
+      <h2 id="recent-title" class="pj-h3">{t('admin.recent.title')}</h2>
+      <a class="pj-btn pj-btn--ghost pj-btn--sm" href="/admin/audit">
+        {t('admin.recent.all')}
+        <Icon name="arrow-right" size={16} />
+      </a>
+    </div>
+    {
+      recent.length > 0 && (
+        <ul class="pj-card pj-card--flush pj-admin-feed">
+          {recent.map((e) => (
+            <li>
+              <time class="pj-mono" datetime={e.created_at}>
+                {clock(e.created_at)}
+              </time>
+              <p>
+                <b>{e.actor_name ?? t('admin.audit.system')}</b> <span class="pj-muted">{actionLabel(e.action)}</span>
+              </p>
+            </li>
+          ))}
+        </ul>
+      )
     }
   </section>
   <section class="pj-card pj-stack" aria-labelledby="mqc-title">

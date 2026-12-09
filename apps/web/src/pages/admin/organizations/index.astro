@@ -3,7 +3,7 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
 import Icon from '../../../components/Icon.astro';
 import State from '../../../components/State.astro';
 import OrganizationForm from '../../../components/OrganizationForm.astro';
-import { fieldErrors, toErrorCode } from '@pajarito/domain';
+import { fieldErrors, initials, toErrorCode, ORGANIZATION_KINDS, type OrganizationKind } from '@pajarito/domain';
 import type { TKey } from '@pajarito/domain/i18n';
 import { db } from '../../../lib/data';
 import { formObject, readForm, setFlash } from '../../../lib/http';
@@ -30,11 +30,24 @@ if (Astro.request.method === 'POST') {
   Astro.response.status = 422;
 }
 const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 120);
-const orgs = await db.admin.organizations(supabase, q || null);
+const allOrgs = await db.admin.organizations(supabase, q || null);
+const kindParam = Astro.url.searchParams.get('kind');
+const kind = ORGANIZATION_KINDS.includes(kindParam as OrganizationKind) ? (kindParam as OrganizationKind) : null;
+const orgs = kind ? allOrgs.filter((o) => o.kind === kind) : allOrgs;
+const kindHref = (k: OrganizationKind | null) => {
+  const sp = new URLSearchParams();
+  if (q) sp.set('q', q);
+  if (k) sp.set('kind', k);
+  const qs = sp.toString();
+  return `/admin/organizations${qs ? `?${qs}` : ''}`;
+};
 ---
 
-<AdminLayout title={t('admin.orgs.title')}>
-  <p class="pj-muted" style="margin-bottom: var(--pj-space-4)">{t('admin.orgs.lead')}</p>
+<AdminLayout title={t('admin.orgs.title')} lead={t('admin.orgs.lead')}>
+  <a class="pj-btn pj-btn--primary" href="#org-new" slot="actions">
+    <Icon name="plus" />
+    {t('admin.orgs.new')}
+  </a>
   <div class="pj-two-col">
     <section class="pj-stack" aria-labelledby="orgs-list">
       <h2 id="orgs-list" class="pj-sr-only">{t('admin.orgs.title')}</h2>
@@ -43,20 +56,33 @@ const orgs = await db.admin.organizations(supabase, q || null);
         <div class="pj-search" style="flex: 1; min-width: 200px">
           <Icon name="search" /><input class="pj-input" id="q" name="q" type="search" value={q} placeholder={t('admin.orgs.search')} />
         </div>
+        {kind && <input type="hidden" name="kind" value={kind} />}
         <button class="pj-btn" type="submit">{t('common.search')}</button>
       </form>
+      <nav class="pj-chips" aria-label={t('discover.filters')}>
+        <a class="pj-chip" href={kindHref(null)} aria-current={kind ? undefined : 'true'}>{t('admin.filterAllInvitations')}</a>
+        {
+          ORGANIZATION_KINDS.map((k) => (
+            <a class="pj-chip" href={kindHref(k)} aria-current={kind === k ? 'true' : undefined}>
+              {t.dyn(`taxonomy.organizationKind.${k}`)}
+            </a>
+          ))
+        }
+      </nav>
       {
         orgs.length === 0 ? (
           <State icon="building" title={t('admin.orgs.empty')} />
         ) : (
-          <ul class="pj-card pj-card--flush pj-list pj-list--divided">
+          <ul class="pj-card pj-card--flush pj-list pj-list--divided pj-admin-list">
             {orgs.map((o) => (
               <li>
-                <a class="pj-row-link" href={`/admin/organizations/${o.id}`}>
-                  <Icon name="building" />
+                <a class="pj-row-link pj-admin-org" href={`/admin/organizations/${o.id}`}>
+                  <span class="pj-avatar" aria-hidden="true">
+                    {initials(o.name)}
+                  </span>
                   <div>
-                    <b class="pj-truncate">{o.name}</b>
-                    <span class="pj-subtle pj-truncate">
+                    <b>{o.name}</b>
+                    <span class="pj-subtle">
                       {t.dyn(`taxonomy.organizationKind.${o.kind}`)}
                       {o.city ? ` · ${o.city}` : ''} · {o.member_count} {t('admin.orgs.members').toLowerCase()}
                       {o.pending_invitations > 0 ? ` · ${o.pending_invitations} ${t('admin.orgs.pending').toLowerCase()}` : ''}

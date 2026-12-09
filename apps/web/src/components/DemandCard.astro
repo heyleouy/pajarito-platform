@@ -3,7 +3,8 @@
  * Demand tile: type and location, age, budget, icon facts (bedrooms, purpose, stage), then a foot with
  * the ref, privacy or personal status, and the proposal count. The client is always "confidential"; the publisher appears by category only.
  */
-import Icon, { type IconName } from './Icon.astro';
+import { typeIcon } from '../lib/type-icons';
+import Icon from './Icon.astro';
 import { demandRef, formatMoney, formatRelative, formatDate } from '@pajarito/domain';
 import type { DemandCard } from '../lib/data';
 
@@ -17,15 +18,6 @@ interface Props {
 const { demand: d, href = `/app/demands/${d.id}`, current = false, headingLevel = 3, showPublisher = true } = Astro.props;
 const { t, locale } = Astro.locals;
 const H = `h${headingLevel}`;
-const typeIcon: Record<string, IconName> = {
-  apartment: 'building',
-  house: 'house',
-  land: 'trees',
-  office: 'briefcase',
-  commercial: 'store',
-  building: 'tower',
-  other: 'layers',
-};
 const historical = d.status === 'closed' || d.status === 'archived';
 const beds =
   d.bedrooms_min === null

@@ -122,7 +122,7 @@ const field = (name: string) => ({
             <h1>{t('invite.acceptTitle')}</h1>
             <p class="pj-muted">{t('invite.acceptLead', { organization: invitation.organization_name, role: t.dyn(`taxonomy.orgRole.${invitation.role}`) })}</p>
           </header>
-          <dl class="pj-dl">
+          <dl class="pj-dl pj-invite-meta">
             <dt>{t('inviteForm.organization')}</dt>
             <dd>
               {invitation.organization_name} · {t.dyn(`taxonomy.organizationKind.${invitation.organization_kind}`)}

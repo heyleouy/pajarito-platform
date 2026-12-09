@@ -62,6 +62,12 @@ import Trees from '@lucide/astro/icons/trees';
 import Briefcase from '@lucide/astro/icons/briefcase';
 import Building from '@lucide/astro/icons/building';
 import ChevronLeft from '@lucide/astro/icons/chevron-left';
+import ShoppingBag from '@lucide/astro/icons/shopping-bag';
+import Link from '@lucide/astro/icons/link';
+import Save from '@lucide/astro/icons/save';
+import ArrowDownLeft from '@lucide/astro/icons/arrow-down-left';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import HardHat from '@lucide/astro/icons/hard-hat';
 
 const registry = {
   house: House,
@@ -126,6 +132,12 @@ const registry = {
   briefcase: Briefcase,
   tower: Building,
   'chevron-left': ChevronLeft,
+  'shopping-bag': ShoppingBag,
+  link: Link,
+  save: Save,
+  'arrow-down-left': ArrowDownLeft,
+  'arrow-up-right': ArrowUpRight,
+  'hard-hat': HardHat,
 } as const;
 export type IconName = keyof typeof registry;
 

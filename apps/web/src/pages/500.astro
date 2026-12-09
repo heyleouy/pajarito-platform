@@ -5,13 +5,14 @@ import Icon from '../components/Icon.astro';
 const { t } = Astro.locals;
 ---
 
-<PublicLayout title={t('errors.title')}>
-  <div class="pj-auth-card">
-    <div class="pj-state pj-state--error">
-      <Icon name="alert" />
-      <h1 class="pj-h2">{t('errors.title')}</h1>
-      <p>{t('errors.serverBody')}</p>
-      <a class="pj-btn pj-btn--primary" href="/">{t('errors.goHome')}</a>
+<PublicLayout title={t('errors.title')} login>
+  <div class="pj-system pj-system--danger">
+    <span class="pj-system__mark" aria-hidden="true"><Icon name="alert" size={28} /></span>
+    <p class="pj-system__code">{t('errors.code', { code: 500 })}</p>
+    <h1>{t('errors.title')}</h1>
+    <p>{t('errors.serverBody')}</p>
+    <div class="pj-system__actions">
+      <a class="pj-btn pj-btn--primary pj-btn--lg" href="/">{t('errors.goHome')}</a>
     </div>
   </div>
 </PublicLayout>

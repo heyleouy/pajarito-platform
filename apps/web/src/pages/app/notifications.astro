@@ -1,6 +1,7 @@
 ---
 import AppLayout from '../../layouts/AppLayout.astro';
 import Icon from '../../components/Icon.astro';
+import type { IconName } from '../../components/Icon.astro';
 import State from '../../components/State.astro';
 import { demandRef, formatRelative, notificationHref } from '@pajarito/domain';
 import { db } from '../../lib/data';
@@ -23,50 +24,83 @@ if (Astro.request.method === 'POST') {
 }
 const items = await db.notifications(supabase, 100);
 const unread = items.filter((n) => !n.read_at).length;
+
+const kindMark: Record<string, { icon: IconName; tone: string }> = {
+  proposal_received: { icon: 'inbox', tone: 'info' },
+  proposal_response: { icon: 'send', tone: 'accent' },
+  acceptance_requested: { icon: 'hourglass', tone: 'warn' },
+  connection_accepted: { icon: 'handshake', tone: 'ok' },
+  proposal_declined: { icon: 'x', tone: 'danger' },
+  proposal_withdrawn: { icon: 'undo', tone: 'neutral' },
+  proposal_cancelled: { icon: 'ban', tone: 'neutral' },
+};
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+const DAY = 86_400_000;
+const today0 = startOfDay(new Date());
+const dayGroup = (iso: string) => {
+  const age = today0 - startOfDay(new Date(iso));
+  return age <= 0 ? 'today' : age <= DAY ? 'yesterday' : age <= 6 * DAY ? 'week' : 'earlier';
+};
+const groups = (['today', 'yesterday', 'week', 'earlier'] as const)
+  .map((key) => ({ key, items: items.filter((n) => dayGroup(n.created_at) === key) }))
+  .filter((g) => g.items.length > 0);
 ---
 
 <AppLayout title={t('notifications.title')} crumbs={[{ label: t('notifications.title') }]}>
-  <div class="pj-page-head">
-    <div>
-      <h1 class="pj-h1">{t('notifications.title')}</h1>
-      {unread > 0 && <p>{t('common.unreadCount', { count: unread })}</p>}
+  <div class="pj-notifs">
+    <div class="pj-page-head">
+      <div>
+        <h1 class="pj-h1">{t('notifications.title')}</h1>
+        <p>{unread > 0 ? t('common.unreadCount', { count: unread }) : t('notifications.allRead')}</p>
+      </div>
+      {
+        unread > 0 && (
+          <form method="post">
+            <button class="pj-btn pj-btn--ghost pj-btn--sm" type="submit">
+              <Icon name="check" />
+              {t('notifications.markAllRead')}
+            </button>
+          </form>
+        )
+      }
     </div>
     {
-      unread > 0 && (
-        <form method="post">
-          <button class="pj-btn" type="submit">
-            <Icon name="check" />
-            {t('notifications.markAllRead')}
-          </button>
-        </form>
+      items.length === 0 ? (
+        <State icon="bell" title={t('notifications.empty.title')} body={t('notifications.empty.body')} />
+      ) : (
+        groups.map((g) => (
+          <section class="pj-notifs__group" aria-labelledby={`notif-${g.key}`}>
+            <h2 id={`notif-${g.key}`} class="pj-notifs__day">
+              {t.dyn(`notifications.groups.${g.key}`)}
+            </h2>
+            <ul class="pj-card pj-card--flush pj-list pj-list--divided">
+              {g.items.map((n) => {
+                const mark = kindMark[n.kind] ?? { icon: 'bell', tone: 'neutral' };
+                return (
+                  <li>
+                    <a class="pj-notification" href={notificationHref(n)} data-unread={n.read_at ? undefined : ''}>
+                      <span class="pj-notification__mark" data-tone={mark.tone} aria-hidden="true">
+                        <Icon name={mark.icon} size={18} />
+                      </span>
+                      <div>
+                        <span class="pj-notification__text">
+                          {t.dyn(`notifications.kinds.${n.kind}`, { ref: n.demand_ref ? demandRef(n.demand_ref) : '' })}
+                        </span>
+                        <span class="pj-subtle">{formatRelative(n.created_at, locale)}</span>
+                      </div>
+                      {!n.read_at && (
+                        <span class="pj-notification__dot">
+                          <span class="pj-sr-only">{t('notifications.unread')}</span>
+                        </span>
+                      )}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))
       )
     }
   </div>
-  {
-    items.length === 0 ? (
-      <State icon="bell" title={t('notifications.empty.title')} body={t('notifications.empty.body')} />
-    ) : (
-      <ul class="pj-card pj-card--flush pj-list pj-list--divided">
-        {items.map((n) => (
-          <li>
-            <a class="pj-notification" href={notificationHref(n)} data-unread={n.read_at ? undefined : ''}>
-              <Icon name={n.kind === 'connection_accepted' ? 'handshake' : n.kind === 'proposal_received' ? 'inbox' : 'bell'} size={18} />
-              <div>
-                <span class="pj-notification__text">{t.dyn(`notifications.kinds.${n.kind}`, { ref: n.demand_ref ? demandRef(n.demand_ref) : '' })}</span>
-                <span class="pj-subtle">
-                  {formatRelative(n.created_at, locale)}
-                  {!n.read_at && (
-                    <>
-                      {' '}
-                      · <b>{t('notifications.unread')}</b>
-                    </>
-                  )}
-                </span>
-              </div>
-            </a>
-          </li>
-        ))}
-      </ul>
-    )
-  }
 </AppLayout>

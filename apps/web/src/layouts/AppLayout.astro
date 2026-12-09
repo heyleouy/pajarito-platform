@@ -34,8 +34,8 @@ if (viewer) {
   }
 }
 
-type NavItem = { href: string; label: TKey; icon: IconName; match: RegExp; count?: number; countLabel?: 'nav.pendingCount' };
-const nav: NavItem[] = [
+type NavItem = { href: string; label: TKey; icon: IconName; match: RegExp; count?: number; countLabel?: TKey };
+const appNav: NavItem[] = [
   { href: '/app', label: 'nav.home', icon: 'house', match: /^\/app\/?$/ },
   { href: '/app/discover', label: 'nav.discover', icon: 'compass', match: /^\/app\/(discover|demands\/(?!new))/ },
   { href: '/app/my-demands', label: 'nav.myDemands', icon: 'file-text', match: /^\/app\/(my-demands|demands\/new)/ },
@@ -43,12 +43,44 @@ const nav: NavItem[] = [
   { href: '/app/connections', label: 'nav.connections', icon: 'handshake', match: /^\/app\/connections/ },
   { href: '/app/notifications', label: 'nav.notifications', icon: 'bell', match: /^\/app\/notifications/, count: viewer?.unread ?? 0 },
 ];
-const secondary: NavItem[] = [
+const appSecondary: NavItem[] = [
   ...(viewer?.orgRole === 'org_admin' ? [{ href: '/app/team', label: 'nav.team' as TKey, icon: 'users' as IconName, match: /^\/app\/team/ }] : []),
   { href: '/app/profile', label: 'nav.profile', icon: 'user', match: /^\/app\/profile/ },
   { href: '/app/settings', label: 'nav.settings', icon: 'settings', match: /^\/app\/settings/ },
   ...(viewer?.isAdmin ? [{ href: '/admin', label: 'nav.admin' as TKey, icon: 'shield-user' as IconName, match: /^\/admin/ }] : []),
 ];
+/** Admin area: the sidebar swaps the app destinations for the six admin ones, like the source's admin shell. */
+const adminMode = Boolean(viewer?.isAdmin) && /^\/admin(\/|$)/.test(path);
+let openReports = 0;
+if (adminMode) {
+  try {
+    openReports = (await db.admin.reports(Astro.locals.supabase, 'open')).length;
+  } catch {
+    openReports = 0;
+  }
+}
+const adminNav: NavItem[] = [
+  { href: '/admin', label: 'admin.nav.dashboard', icon: 'chart', match: /^\/admin\/?$/ },
+  { href: '/admin/organizations', label: 'admin.nav.organizations', icon: 'building', match: /^\/admin\/organizations/ },
+  { href: '/admin/users', label: 'admin.nav.users', icon: 'users', match: /^\/admin\/users/ },
+  { href: '/admin/invitations', label: 'admin.nav.invitations', icon: 'mail', match: /^\/admin\/invitations/ },
+  {
+    href: '/admin/moderation',
+    label: 'admin.nav.moderation',
+    icon: 'shield',
+    match: /^\/admin\/moderation/,
+    count: openReports,
+    countLabel: 'admin.review.title',
+  },
+  { href: '/admin/audit', label: 'admin.nav.audit', icon: 'scroll', match: /^\/admin\/audit/ },
+];
+const adminSecondary: NavItem[] = [
+  { href: '/app', label: 'admin.backToApp', icon: 'house', match: /^$a/ },
+  { href: '/app/profile', label: 'nav.profile', icon: 'user', match: /^$a/ },
+  { href: '/app/settings', label: 'nav.settings', icon: 'settings', match: /^$a/ },
+];
+const nav = adminMode ? adminNav : appNav;
+const secondary = adminMode ? adminSecondary : appSecondary;
 const mobileNav: { href: string; label: TKey; icon: IconName; match: RegExp; publish?: boolean }[] = [
   { href: '/app', label: 'nav.home', icon: 'house', match: /^\/app\/?$|^\/app\/(connections|notifications)/ },
   { href: '/app/discover', label: 'nav.discover', icon: 'compass', match: /^\/app\/(discover|demands\/(?!new))/ },
@@ -62,10 +94,16 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
 <BaseLayout title={title}>
   <div class="pj-shell">
     <aside class="pj-sidebar" aria-label={t('common.primaryNav')}>
-      <Brand href="/app" class="pj-sidebar__brand" />
-      <a class="pj-btn pj-btn--primary pj-sidebar__cta" href="/app/demands/new" title={t('nav.publish')}>
-        <Icon name="plus" /><span class="pj-nav__label">{t('dashboard.quickPublish')}</span>
-      </a>
+      <Brand href={adminMode ? '/admin' : '/app'} class="pj-sidebar__brand" />
+      {adminMode && <span class="pj-badge pj-badge--pending pj-sidebar__tag">{t('admin.badge')}</span>}
+      {
+        !adminMode && (
+          <a class="pj-btn pj-btn--primary pj-sidebar__cta" href="/app/demands/new" title={t('nav.publish')}>
+            <Icon name="plus" />
+            <span class="pj-nav__label">{t('dashboard.quickPublish')}</span>
+          </a>
+        )
+      }
       <nav class="pj-nav" aria-label={t('common.primaryNav')}>
         {
           nav.map((item) => (

@@ -3,6 +3,7 @@
  * Controlled interaction: proposal (comment 1) → response (comment 2) → mutual acceptance.
  * No chat. Counterpart identity and contact stay hidden until the server creates the match.
  */
+import { typeIcon } from '../../../lib/type-icons';
 import AppLayout from '../../../layouts/AppLayout.astro';
 import Icon from '../../../components/Icon.astro';
 import Stepper from '../../../components/Stepper.astro';
@@ -97,6 +98,14 @@ const counterpartLabel = p
     : t.dyn(`taxonomy.category.${p.counterpart.category}`)
   : '';
 const d = p?.demand;
+const beds =
+  d?.bedrooms_min == null
+    ? t('demand.anyBedrooms')
+    : d.bedrooms_min === 0
+      ? t('demand.studio')
+      : d.bedrooms_min >= 4
+        ? t('demand.bedroomsPlus', { count: d.bedrooms_min })
+        : t('demand.bedrooms', { count: d.bedrooms_min });
 ---
 
 <AppLayout
@@ -114,6 +123,10 @@ const d = p?.demand;
     ) : (
       <div class="pj-two-col">
         <div class="pj-interaction">
+          <a class="pj-backlink" href="/app/proposals">
+            <Icon name="arrow-left" size={16} />
+            {t('proposal.title')}
+          </a>
           <div class="pj-page-head" style="margin: 0">
             <div>
               <span class="pj-eyebrow">{p.my_role === 'owner' ? t('proposal.roleOwner') : t('proposal.roleProposer')}</span>
@@ -122,7 +135,56 @@ const d = p?.demand;
             <StatusBadge kind="proposal" status={p.status} />
           </div>
 
-          <Stepper status={p.status} />
+          <section class="pj-card pj-prop-demand" data-type={d.property_type} aria-labelledby="demand-title">
+            <span class="pj-subtle" id="demand-title">
+              {t('proposal.forDemand')}
+            </span>
+            <div class="pj-prop-demand__head">
+              <span class="pj-demand__mark pj-demand__mark--lg" aria-hidden="true">
+                <Icon name={typeIcon[d.property_type] ?? 'layers'} size={26} />
+              </span>
+              <div class="pj-stack" style="--pj-stack-gap: 2px; min-width: 0">
+                <span class="pj-num pj-prop__ref pj-subtle">{demandRef(d.ref)}</span>
+                <b class="pj-prop__title">
+                  {d.neighborhood}, {d.city}
+                </b>
+              </div>
+              <StatusBadge kind="demand" status={d.status} />
+            </div>
+            <div class="pj-prop-demand__budget pj-money">{formatBudget(d.budget_min, d.budget_max, d.currency, locale, t('demand.upTo').toLowerCase())}</div>
+            <ul class="pj-demand__facts">
+              <li class="pj-tag">
+                <Icon name="bed" size={16} />
+                {beds}
+              </li>
+              {d.purpose && (
+                <li class="pj-tag">
+                  <Icon name="target" size={16} />
+                  {t.dyn(`taxonomy.purpose.${d.purpose}`)}
+                </li>
+              )}
+              {d.development_stage && (
+                <li class="pj-tag">
+                  <Icon name="hard-hat" size={16} />
+                  {t.dyn(`taxonomy.stage.${d.development_stage}`)}
+                </li>
+              )}
+            </ul>
+            <div class="pj-prop-demand__foot">
+              <span class="pj-publisher">
+                <span class="pj-avatar pj-avatar--anon" aria-hidden="true">
+                  <Icon name={p.counterpart.display_name ? 'user' : 'eye-off'} size={18} />
+                </span>
+                <span class="pj-stack" style="--pj-stack-gap: 2px">
+                  <span class="pj-subtle">{p.my_role === 'owner' ? t('proposal.from') : t('proposal.to')}</span>
+                  <b>{counterpartLabel}</b>
+                </span>
+              </span>
+              <a class="pj-btn" href={`/app/demands/${d.id}`}>
+                {t('proposal.actions.viewDemand')}
+              </a>
+            </div>
+          </section>
 
           {nextKey && (
             <div class:list={['pj-notice', p.status === 'matched' ? 'pj-notice--success' : p.next_actor === 'me' ? 'pj-notice--warning' : '']} role="status">
@@ -244,15 +306,6 @@ const d = p?.demand;
             </section>
           )}
 
-          {has('withdraw') && (
-            <div>
-              <a class="pj-btn pj-btn--ghost" href="?confirm=withdraw#dlg-withdraw" data-open-dialog="dlg-withdraw">
-                <Icon name="undo" />
-                {t('proposal.actions.withdraw')}
-              </a>
-            </div>
-          )}
-
           {has('accept') && (
             <ConfirmDialog
               id="accept"
@@ -284,27 +337,21 @@ const d = p?.demand;
           )}
         </div>
 
-        <aside class="pj-card pj-stack" aria-labelledby="demand-title">
-          <span class="pj-eyebrow">{t('proposal.forDemand')}</span>
-          <h2 id="demand-title" class="pj-h3">
-            <span class="pj-num">{demandRef(d.ref)}</span> · {d.neighborhood}
-          </h2>
-          <div class="pj-demand-hero__budget pj-money" style="font-size: var(--pj-text-2xl)">
-            {formatBudget(d.budget_min, d.budget_max, d.currency, locale, t('demand.upTo'))}
-          </div>
-          <StatusBadge kind="demand" status={d.status} />
-          <div class="pj-publisher">
-            <span class="pj-avatar pj-avatar--anon" aria-hidden="true">
-              <Icon name={p.counterpart.display_name ? 'user' : 'eye-off'} size={18} />
-            </span>
-            <div class="pj-stack" style="--pj-stack-gap: 2px">
-              <span class="pj-subtle">{p.my_role === 'owner' ? t('proposal.from') : t('proposal.to')}</span>
-              <b>{counterpartLabel}</b>
+        <aside class="pj-stack" style="--pj-stack-gap: var(--pj-space-4)">
+          <section class="pj-card pj-status-card" aria-labelledby="status-title">
+            <h2 id="status-title" class="pj-h3">
+              {t('demand.fields.status')}
+            </h2>
+            <Stepper status={p.status} />
+          </section>
+          {has('withdraw') && (
+            <div>
+              <a class="pj-btn pj-btn--ghost" href="?confirm=withdraw#dlg-withdraw" data-open-dialog="dlg-withdraw">
+                <Icon name="undo" />
+                {t('proposal.actions.withdraw')}
+              </a>
             </div>
-          </div>
-          <a class="pj-btn" href={`/app/demands/${d.id}`}>
-            {t('proposal.actions.viewDemand')}
-          </a>
+          )}
         </aside>
       </div>
     )

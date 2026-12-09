@@ -1,6 +1,7 @@
 ---
 import AppLayout from '../../layouts/AppLayout.astro';
-import Icon, { type IconName } from '../../components/Icon.astro';
+import Icon from '../../components/Icon.astro';
+import { typeIcon } from '../../lib/type-icons';
 import DemandCard from '../../components/DemandCard.astro';
 import State from '../../components/State.astro';
 import StatusBadge from '../../components/StatusBadge.astro';
@@ -16,15 +17,6 @@ const [summary, pending, notifications, fresh] = await Promise.all([
 ]);
 const firstName = viewer!.displayName.split(' ')[0];
 const today = formatDate(new Date(), locale, { weekday: 'long', day: 'numeric', month: 'long' });
-const typeIcon: Record<string, IconName> = {
-  apartment: 'building',
-  house: 'house',
-  land: 'trees',
-  office: 'briefcase',
-  commercial: 'store',
-  building: 'tower',
-  other: 'layers',
-};
 const isOrgAdmin = viewer?.orgRole === 'org_admin';
 ---
 
@@ -114,22 +106,28 @@ const isOrgAdmin = viewer?.orgRole === 'org_admin';
     </div>
   </div>
 
-  <section class="pj-home-new" aria-labelledby="new-title">
-    <div class="pj-section-title">
-      <div>
-        <h2 id="new-title">{t('dashboard.newTitle')}</h2>
-        <p class="pj-subtle">{t('dashboard.marketplaceNew', { count: summary.marketplace_last_24h })}</p>
-      </div>
-      <a class="pj-btn pj-btn--sm" href="/app/discover?period=24h">{t('dashboard.seeInDiscover')}</a>
-    </div>
-    {
-      fresh.length > 0 && (
+  {
+    fresh.length === 0 ? (
+      <p class="pj-home-new-empty">
+        {t('dashboard.newEmpty')} <a href="/app/discover">{t('dashboard.seeInDiscover')}</a>
+      </p>
+    ) : (
+      <section class="pj-home-new" aria-labelledby="new-title">
+        <div class="pj-section-title">
+          <div>
+            <h2 id="new-title">{t('dashboard.newTitle')}</h2>
+            <p class="pj-subtle">{t('dashboard.marketplaceNew', { count: summary.marketplace_last_24h })}</p>
+          </div>
+          <a class="pj-btn pj-btn--sm" href="/app/discover?period=24h">
+            {t('dashboard.seeInDiscover')}
+          </a>
+        </div>
         <div class="pj-home-new__grid">
           {fresh.slice(0, 3).map((d) => (
             <DemandCard demand={d} href={`/app/discover?selected=${d.id}`} />
           ))}
         </div>
-      )
-    }
-  </section>
+      </section>
+    )
+  }
 </AppLayout>

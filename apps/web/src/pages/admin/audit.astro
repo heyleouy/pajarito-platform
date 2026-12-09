@@ -1,6 +1,7 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
-import { formatDateTime, isAuditAction, isAuditEntity } from '@pajarito/domain';
+import Icon, { type IconName } from '../../components/Icon.astro';
+import { formatDate, isAuditAction, isAuditEntity } from '@pajarito/domain';
 import { db } from '../../lib/data';
 
 const { t, locale, supabase } = Astro.locals;
@@ -15,13 +16,35 @@ const meta = (m: Record<string, unknown>) =>
   Object.entries(m)
     .map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`)
     .join(' · ');
+const clock = (iso: string) => formatDate(iso, locale, { hour: '2-digit', minute: '2-digit' });
+const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+const DAY = 86_400_000;
+const today0 = dayStart(new Date());
+const dayGroup = (iso: string) => {
+  const age = today0 - dayStart(new Date(iso));
+  return age <= 0 ? 'today' : age <= DAY ? 'yesterday' : age <= 6 * DAY ? 'week' : 'earlier';
+};
+const groups = (['today', 'yesterday', 'week', 'earlier'] as const)
+  .map((key) => ({ key, items: events.filter((e) => dayGroup(e.created_at) === key) }))
+  .filter((g) => g.items.length > 0);
+const iconFor = (a: string): IconName => {
+  const kind = a.split('.')[0];
+  if (kind === 'contact') return 'link';
+  if (kind === 'demand') return a.endsWith('hidden') || a.endsWith('restored') ? 'eye-off' : 'file-text';
+  if (kind === 'organization') return 'building';
+  if (kind === 'invitation') return 'mail';
+  if (kind === 'report') return 'flag';
+  if (kind === 'account' || kind === 'member' || kind === 'profile' || kind === 'admin') return 'users';
+  if (kind === 'proposal') return 'send';
+  if (kind === 'match') return 'handshake';
+  return 'scroll';
+};
 ---
 
-<AdminLayout title={t('admin.audit.title')}>
-  <p class="pj-muted" style="margin-bottom: var(--pj-space-4)">{t('admin.audit.lead')}</p>
-  <form method="get" class="pj-row" style="margin-bottom: var(--pj-space-4)">
-    <label class="pj-label" for="action">{t('admin.audit.filter')}</label>
-    <select class="pj-select" id="action" name="action" style="width: auto" data-autosubmit>
+<AdminLayout title={t('admin.audit.title')} lead={t('admin.audit.lead')}>
+  <form method="get" class="pj-admin-toolbar">
+    <label class="pj-sr-only" for="action">{t('admin.audit.filter')}</label>
+    <select class="pj-select" id="action" name="action" data-autosubmit>
       <option value="">{t('admin.audit.all')}</option>
       {
         actions.map((a) => (
@@ -33,38 +56,35 @@ const meta = (m: Record<string, unknown>) =>
     </select>
     <noscript><button class="pj-btn pj-btn--sm" type="submit">{t('common.apply')}</button></noscript>
   </form>
-  <div class="pj-table-wrap pj-card pj-card--flush">
-    <table class="pj-table pj-table--stack">
-      <caption class="pj-sr-only">{t('admin.audit.title')}</caption>
-      <thead
-        ><tr
-          ><th scope="col">{t('admin.audit.when')}</th><th scope="col">{t('admin.audit.actor')}</th><th scope="col">{t('admin.audit.action')}</th><th
-            scope="col">{t('admin.audit.entity')}</th
-          ><th scope="col">{t('admin.audit.details')}</th></tr
-        ></thead
-      >
-      <tbody>
-        {
-          events.map((e) => (
-            <tr>
-              <td data-label={t('admin.audit.when')} class="pj-num">
-                {formatDateTime(e.created_at, locale)}
-              </td>
-              <td data-label={t('admin.audit.actor')}>{e.actor_name ?? t('admin.audit.system')}</td>
-              <th scope="row" data-label={t('admin.audit.action')}>
-                {actionLabel(e.action)} <span class="pj-subtle pj-mono pj-audit-code">({e.action})</span>
-              </th>
-              <td data-label={t('admin.audit.entity')}>
-                {entityLabel(e.entity_type)}
-                {e.entity_id ? <span class="pj-subtle pj-mono"> {e.entity_id.slice(0, 8)}</span> : null}
-              </td>
-              <td data-label={t('admin.audit.details')} class="pj-subtle" style="overflow-wrap: anywhere">
-                {meta(e.metadata)}
-              </td>
-            </tr>
-          ))
-        }
-      </tbody>
-    </table>
-  </div>
+  {
+    groups.map((g) => (
+      <section class="pj-audit-group" aria-labelledby={`audit-${g.key}`}>
+        <h2 id={`audit-${g.key}`} class="pj-audit-group__title">
+          {t.dyn(`notifications.groups.${g.key}`)}
+        </h2>
+        <ol class="pj-audit-list">
+          {g.items.map((e) => (
+            <li class="pj-audit-item">
+              <span class="pj-audit-item__icon" aria-hidden="true">
+                <Icon name={iconFor(e.action)} size={16} />
+              </span>
+              <div>
+                <p class="pj-audit-item__head">
+                  <b>{e.actor_name ?? t('admin.audit.system')}</b> · {actionLabel(e.action)} <span class="pj-subtle pj-mono pj-audit-code">({e.action})</span>
+                </p>
+                <p class="pj-subtle pj-audit-item__meta">
+                  {entityLabel(e.entity_type)}
+                  {e.entity_id ? <span class="pj-mono"> {e.entity_id.slice(0, 8)}</span> : null}
+                  {meta(e.metadata) ? ` · ${meta(e.metadata)}` : ''}
+                </p>
+                <time class="pj-mono pj-audit-item__time" datetime={e.created_at}>
+                  {formatDate(e.created_at, locale, { dateStyle: 'medium' })} · {clock(e.created_at)}
+                </time>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))
+  }
 </AdminLayout>

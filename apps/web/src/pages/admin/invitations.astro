@@ -30,9 +30,22 @@ if (Astro.request.method === 'POST') {
 }
 const [invitations, organizations] = await Promise.all([db.admin.invitations(supabase, orgId), db.admin.organizations(supabase, null)]);
 const activeOrgs = organizations.filter((o) => o.status === 'active');
+const stateOf = (i: (typeof invitations)[number]) => (i.status === 'pending' && i.expired ? 'expired' : i.status);
+const STATES = ['pending', 'accepted', 'expired', 'revoked'] as const;
+type InvState = (typeof STATES)[number];
+const stateParam = Astro.url.searchParams.get('state');
+const state = STATES.includes(stateParam as InvState) ? (stateParam as InvState) : null;
+const shown = state ? invitations.filter((i) => stateOf(i) === state) : invitations;
+const stateHref = (st: InvState | null) => {
+  const sp = new URLSearchParams();
+  if (orgId) sp.set('org', orgId);
+  if (st) sp.set('state', st);
+  const qs = sp.toString();
+  return `/admin/invitations${qs ? `?${qs}` : ''}`;
+};
 ---
 
-<AdminLayout title={t('admin.invitations.title')}>
+<AdminLayout title={t('admin.invitations.title')} lead={t('admin.invitations.leadShort')}>
   <div class="pj-two-col">
     {
       activeOrgs.length === 0 ? (
@@ -54,6 +67,7 @@ const activeOrgs = organizations.filter((o) => o.status === 'active');
       <div class="pj-row" style="justify-content: space-between">
         <h2 id="inv-list" class="pj-h3">{t('admin.invitations.title')}</h2>
         <form method="get" class="pj-row">
+          {state && <input type="hidden" name="state" value={state} />}
           <label class="pj-sr-only" for="org-filter">{t('inviteForm.organization')}</label>
           <select class="pj-select" id="org-filter" name="org" style="width: auto" data-autosubmit>
             <option value="">{t('admin.audit.all')}</option>
@@ -68,15 +82,28 @@ const activeOrgs = organizations.filter((o) => o.status === 'active');
           <noscript><button class="pj-btn" type="submit">{t('common.search')}</button></noscript>
         </form>
       </div>
+      <nav class="pj-tabs pj-tabs--line" aria-label={t('admin.invitations.title')}>
+        <a class="pj-tab" href={stateHref(null)} aria-current={state ? undefined : 'page'}>
+          {t('admin.filterAllInvitations')}
+          <span class="pj-count">{invitations.length}</span>
+        </a>
+        {
+          STATES.map((st) => (
+            <a class="pj-tab" href={stateHref(st)} aria-current={state === st ? 'page' : undefined}>
+              {t.dyn(`taxonomy.invitationStatus.${st}`)} <span class="pj-count">{invitations.filter((i) => stateOf(i) === st).length}</span>
+            </a>
+          ))
+        }
+      </nav>
       {
-        invitations.length === 0 ? (
+        shown.length === 0 ? (
           <p class="pj-muted">{t('admin.invitations.empty')}</p>
         ) : (
           <ul class="pj-card pj-card--flush pj-list pj-list--divided">
-            {invitations.map((i) => {
-              const state = i.status === 'pending' && i.expired ? 'expired' : i.status;
+            {shown.map((i) => {
+              const cur = stateOf(i);
               return (
-                <li class="pj-row-link pj-invite-row" style="cursor: default">
+                <li class="pj-row-link pj-invite-row pj-admin-invite" style="cursor: default">
                   <Icon name="mail" />
                   <div>
                     <b class="pj-truncate">
@@ -86,16 +113,16 @@ const activeOrgs = organizations.filter((o) => o.status === 'active');
                       {i.organization_name} · {t.dyn(`taxonomy.orgRole.${i.role}`)} · {t('inviteForm.expires', { date: formatDate(i.expires_at, locale) })}
                     </span>
                   </div>
-                  <span class:list={['pj-badge', state === 'accepted' ? 'pj-badge--active' : state === 'pending' ? 'pj-badge--pending' : 'pj-badge--neutral']}>
-                    {t.dyn(`taxonomy.invitationStatus.${state}`)}
+                  <span class:list={['pj-badge', cur === 'accepted' ? 'pj-badge--active' : cur === 'pending' ? 'pj-badge--pending' : 'pj-badge--neutral']}>
+                    {t.dyn(`taxonomy.invitationStatus.${cur}`)}
                   </span>
-                  {(state === 'pending' || state === 'expired') && (
+                  {(cur === 'pending' || cur === 'expired') && (
                     <form method="post" class="pj-row" style="--pj-row-gap: var(--pj-space-1)">
                       <input type="hidden" name="id" value={i.id} />
                       <button class="pj-btn pj-btn--sm" type="submit" name="intent" value="resend">
                         {t('inviteForm.resend')}
                       </button>
-                      {state === 'pending' && (
+                      {cur === 'pending' && (
                         <button class="pj-btn pj-btn--sm pj-btn--ghost" type="submit" name="intent" value="revoke">
                           {t('inviteForm.revoke')}
                         </button>
