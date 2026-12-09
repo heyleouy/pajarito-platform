@@ -29,7 +29,7 @@ const rows = all.filter((d) => TABS[tab].includes(d.status));
     </div>
     <a class="pj-btn pj-btn--primary" href="/app/demands/new"><Icon name="plus" />{t('myDemands.newDemand')}</a>
   </div>
-  <nav class="pj-tabs" aria-label={t('myDemands.title')} style="margin-bottom: var(--pj-space-5)">
+  <nav class="pj-tabs pj-tabs--line" aria-label={t('myDemands.title')} style="margin-bottom: var(--pj-space-5)">
     {
       (Object.keys(TABS) as Tab[]).map((k) => (
         <a class="pj-tab" href={`/app/my-demands?tab=${k}`} aria-current={tab === k ? 'page' : undefined}>

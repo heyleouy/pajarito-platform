@@ -1,74 +1,69 @@
 ---
 import AppLayout from '../../layouts/AppLayout.astro';
-import Icon from '../../components/Icon.astro';
+import Icon, { type IconName } from '../../components/Icon.astro';
+import DemandCard from '../../components/DemandCard.astro';
 import State from '../../components/State.astro';
 import StatusBadge from '../../components/StatusBadge.astro';
 import { db } from '../../lib/data';
-import { demandRef, formatRelative, notificationHref } from '@pajarito/domain';
+import { demandRef, formatDate, formatRelative, notificationHref, parseSearchParams, toSearchRpcArgs } from '@pajarito/domain';
 
 const { t, locale, supabase, viewer } = Astro.locals;
-const [summary, pending, notifications] = await Promise.all([
+const [summary, pending, notifications, fresh] = await Promise.all([
   db.dashboard(supabase),
   db.listProposals(supabase, 'all', 'pending'),
-  db.notifications(supabase, 6),
+  db.notifications(supabase, 5),
+  db.searchDemands(supabase, toSearchRpcArgs(parseSearchParams(new URLSearchParams('period=24h')))).catch(() => []),
 ]);
 const firstName = viewer!.displayName.split(' ')[0];
-const stats = [
-  { label: t('dashboard.stats.activeDemands'), value: summary.active_demands, href: '/app/my-demands' },
-  { label: t('dashboard.stats.receivedOpen'), value: summary.received_open, href: '/app/proposals?tab=received' },
-  { label: t('dashboard.stats.sentOpen'), value: summary.sent_open, href: '/app/proposals?tab=sent' },
-  { label: t('dashboard.stats.connections'), value: summary.connections, href: '/app/connections' },
-];
+const today = formatDate(new Date(), locale, { weekday: 'long', day: 'numeric', month: 'long' });
+const typeIcon: Record<string, IconName> = {
+  apartment: 'building',
+  house: 'house',
+  land: 'trees',
+  office: 'briefcase',
+  commercial: 'store',
+  building: 'tower',
+  other: 'layers',
+};
+const isOrgAdmin = viewer?.orgRole === 'org_admin';
 ---
 
 <AppLayout title={t('nav.home')} crumbs={[{ label: t('nav.home') }]}>
-  <div class="pj-page-head">
-    <div>
-      <h1 class="pj-h1">{t('dashboard.greeting', { name: firstName ?? '' })}</h1>
-      <p>{t('dashboard.lead')}</p>
-    </div>
-    <div class="pj-row">
-      <a class="pj-btn" href="/app/discover"><Icon name="compass" />{t('dashboard.quickDiscover')}</a>
-      <a class="pj-btn pj-btn--primary pj-hide-mobile" href="/app/demands/new"><Icon name="plus" />{t('dashboard.quickPublish')}</a>
-    </div>
+  <div class="pj-home-head">
+    <p class="pj-home-date">{today}</p>
+    <h1 class="pj-h1">{t('dashboard.greeting', { name: firstName ?? '' })}</h1>
+    <p>{pending.length > 0 ? t('dashboard.pendingLead', { count: pending.length }) : t('dashboard.allClear')}</p>
   </div>
 
-  <section class="pj-stats" aria-label={t('nav.workspace')} style="margin-bottom: var(--pj-space-6)">
-    {
-      stats.map((s) => (
-        <a class="pj-card pj-card--interactive pj-stat" href={s.href}>
-          <b>{s.value}</b>
-          <span>{s.label}</span>
-        </a>
-      ))
-    }
-  </section>
-
   <div class="pj-dashboard">
-    <section aria-labelledby="pending-title">
+    <section class="pj-card pj-home-pending" aria-labelledby="pending-title">
       <div class="pj-section-title">
-        <h2 id="pending-title">{t('dashboard.pendingTitle')} {pending.length > 0 && <span class="pj-count">{pending.length}</span>}</h2>
-        <a href="/app/proposals" class="pj-subtle">{t('common.seeAll')}</a>
+        <h2 id="pending-title">{t('dashboard.pendingTitle')}</h2>
+        <a href="/app/proposals" class="pj-btn pj-btn--ghost pj-btn--sm">{t('common.seeAll')}<Icon name="arrow-right" size={16} /></a>
       </div>
       {
         pending.length === 0 ? (
           <State title={t('dashboard.pendingEmpty')} icon="circle-check" headingLevel={3} />
         ) : (
-          <ul class="pj-card pj-card--flush pj-list pj-list--divided">
+          <ul class="pj-home-list">
             {pending.slice(0, 6).map((p) => (
               <li>
-                <a class="pj-row-link" href={`/app/proposals/${p.id}`}>
-                  <Icon name={p.my_role === 'owner' ? 'inbox' : 'send'} />
-                  <div>
-                    <span class="pj-truncate">
-                      <b>{demandRef(p.demand_ref)}</b> · {t.dyn(`taxonomy.propertyType.${p.property_type}`)} · {p.neighborhood}
-                    </span>
-                    <span class="pj-subtle">
-                      {p.my_role === 'owner' ? t('proposal.roleOwner') : t('proposal.roleProposer')} · {formatRelative(p.updated_at, locale)}
+                <a class="pj-home-row" href={`/app/proposals/${p.id}`} data-type={p.property_type}>
+                  <span class="pj-demand__mark" aria-hidden="true">
+                    <Icon name={typeIcon[p.property_type] ?? 'layers'} size={20} />
+                  </span>
+                  <div class="pj-home-row__text">
+                    <b>{t('demand.detailTitle', { type: t.dyn(`taxonomy.propertyType.${p.property_type}`), neighborhood: p.neighborhood })}</b>
+                    <span>
+                      {p.my_role === 'owner' ? t('proposal.roleOwner') : t('proposal.roleProposer')} ·{' '}
+                      <span class="pj-demand__refcode">{demandRef(p.demand_ref)}</span>
                     </span>
                   </div>
-                  <StatusBadge kind="proposal" status={p.status} />
-                  <Icon name="chevron-right" size={18} />
+                  <div class="pj-home-row__meta">
+                    <StatusBadge kind="proposal" status={p.status} />
+                    <small>{formatRelative(p.updated_at, locale)}</small>
+                  </div>
+                  <Icon name="arrow-right" size={16} />
                 </a>
               </li>
             ))}
@@ -78,38 +73,63 @@ const stats = [
     </section>
 
     <div class="pj-stack" style="--pj-stack-gap: var(--pj-space-6)">
-      <section class="pj-card pj-pulse" aria-labelledby="pulse-title">
-        <span class="pj-eyebrow" id="pulse-title">{t('dashboard.marketplacePulse')}</span>
-        <b>{t('dashboard.marketplaceActive', { count: summary.marketplace_active })}</b>
-        <span class="pj-muted">{t('dashboard.marketplaceNew', { count: summary.marketplace_last_24h })}</span>
-        <a class="pj-btn pj-btn--sm" href="/app/discover?period=24h">{t('dashboard.quickDiscover')} <Icon name="arrow-right" /></a>
+      <section class="pj-home-quick" aria-label={t('nav.workspace')}>
+        <a class="pj-btn pj-btn--primary" href="/app/demands/new"><Icon name="plus" />{t('dashboard.quickPublish')}</a>
+        {
+          isOrgAdmin && (
+            <a class="pj-btn" href="/app/team">
+              <Icon name="users" />
+              {t('dashboard.quickInvite')}
+            </a>
+          )
+        }
       </section>
 
       <section aria-labelledby="activity-title">
         <div class="pj-section-title">
           <h2 id="activity-title">{t('dashboard.activityTitle')}</h2>
-          <a href="/app/notifications" class="pj-subtle">{t('common.seeAll')}</a>
         </div>
         {
           notifications.length === 0 ? (
             <State title={t('dashboard.activityEmpty')} headingLevel={3} />
           ) : (
-            <ul class="pj-card pj-card--flush pj-list pj-list--divided">
+            <ol class="pj-activity">
               {notifications.map((n) => (
                 <li>
-                  <a class="pj-notification" href={notificationHref(n)} data-unread={n.read_at ? undefined : ''}>
-                    <Icon name={n.kind === 'connection_accepted' ? 'handshake' : 'bell'} size={18} />
+                  <a class="pj-activity__item" href={notificationHref(n)} data-unread={n.read_at ? undefined : ''}>
+                    <span class="pj-activity__icon" aria-hidden="true">
+                      <Icon name={n.kind === 'connection_accepted' ? 'handshake' : 'bell'} size={16} />
+                    </span>
                     <div>
-                      <span class="pj-notification__text">{t.dyn(`notifications.kinds.${n.kind}`, { ref: n.demand_ref ? demandRef(n.demand_ref) : '' })}</span>
-                      <span class="pj-subtle">{formatRelative(n.created_at, locale)}</span>
+                      <span class="pj-activity__text">{t.dyn(`notifications.kinds.${n.kind}`, { ref: n.demand_ref ? demandRef(n.demand_ref) : '' })}</span>
+                      <small>{formatRelative(n.created_at, locale)}</small>
                     </div>
                   </a>
                 </li>
               ))}
-            </ul>
+            </ol>
           )
         }
       </section>
     </div>
   </div>
+
+  <section class="pj-home-new" aria-labelledby="new-title">
+    <div class="pj-section-title">
+      <div>
+        <h2 id="new-title">{t('dashboard.newTitle')}</h2>
+        <p class="pj-subtle">{t('dashboard.marketplaceNew', { count: summary.marketplace_last_24h })}</p>
+      </div>
+      <a class="pj-btn pj-btn--sm" href="/app/discover?period=24h">{t('dashboard.seeInDiscover')}</a>
+    </div>
+    {
+      fresh.length > 0 && (
+        <div class="pj-home-new__grid">
+          {fresh.slice(0, 3).map((d) => (
+            <DemandCard demand={d} href={`/app/discover?selected=${d.id}`} />
+          ))}
+        </div>
+      )
+    }
+  </section>
 </AppLayout>

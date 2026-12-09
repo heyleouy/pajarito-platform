@@ -46,7 +46,10 @@ const es = {
     unreadCount: { one: '{count} sin leer', other: '{count} sin leer' },
   },
   nav: {
-    team: 'Equipo',
+    team: 'Mi equipo',
+    settings: 'Configuración',
+    searchOrRef: 'Buscar o REQ-####',
+    pendingCount: '{count} pendientes',
     home: 'Inicio',
     discover: 'Explorar',
     myDemands: 'Mis pedidos',
@@ -157,8 +160,13 @@ const es = {
     marketplacePulse: 'En la red',
     marketplaceActive: { one: '{count} pedido activo', other: '{count} pedidos activos' },
     marketplaceNew: { one: '{count} nuevo en las últimas 24 h', other: '{count} nuevos en las últimas 24 h' },
-    quickPublish: 'Publicar un pedido',
+    quickPublish: 'Publicar pedido',
     quickDiscover: 'Explorar pedidos',
+    pendingLead: { one: '{count} propuesta espera tu respuesta.', other: '{count} propuestas esperan tu respuesta.' },
+    allClear: 'Estás al día. Nada pendiente por ahora.',
+    quickInvite: 'Invitar colega',
+    seeInDiscover: 'Ver en Explorar',
+    newTitle: 'Nuevos en las últimas 24 h',
   },
   taxonomy: {
     category: {
@@ -261,6 +269,10 @@ const es = {
     bedrooms: { zero: 'Monoambiente', one: '{count} dormitorio', other: '{count} dormitorios' },
     bedroomsPlus: '{count}+ dormitorios',
     upTo: 'Hasta',
+    budgetFrom: 'desde {amount}',
+    budgetUpTo: 'hasta',
+    proposalSent: 'Ya enviaste propuesta',
+    confidentialShort: 'Confidencial',
     confidentialClient: 'Cliente confidencial',
     publishedBy: 'Publicado por',
     publishedAgo: 'Publicado {ago}',
@@ -354,8 +366,9 @@ const es = {
     disclaimer: 'La detección automática ayuda, pero no garantiza encontrar todos los datos personales.',
   },
   discover: {
-    title: 'Encontrá tu próxima oportunidad.',
-    lead: 'Explorá pedidos inmobiliarios de la red profesional.',
+    title: 'Explorar',
+    lead: 'Lo que buscan los clientes de la red. Identidades siempre confidenciales.',
+    typeAll: 'Todos',
     searchLabel: 'Buscar pedidos',
     searchPlaceholder: 'Barrio, tipo de propiedad, palabra clave o REQ-1042',
     filters: 'Filtros',
@@ -396,7 +409,7 @@ const es = {
   },
   myDemands: {
     title: 'Mis pedidos',
-    lead: 'Gestioná los pedidos de tus clientes y sus propuestas.',
+    lead: 'Lo que buscan tus clientes, y cuántas propuestas recibió cada pedido.',
     tabs: { active: 'Activos', draft: 'Borradores', history: 'Historial', archived: 'Archivados' },
     empty: {
       active: { title: 'No tenés pedidos activos', body: 'Publicá lo que busca tu cliente y empezá a recibir propuestas privadas.' },
@@ -408,7 +421,7 @@ const es = {
   },
   proposal: {
     title: 'Propuestas',
-    lead: 'Interacciones privadas y estructuradas con otros profesionales.',
+    lead: 'Lo que recibiste en tus pedidos y lo que enviaste a otros.',
     tabs: { pending: 'Requieren acción', received: 'Recibidas', sent: 'Enviadas', matched: 'Aceptadas', closed: 'Cerradas' },
     empty: {
       pending: { title: 'Nada pendiente', body: 'Cuando una propuesta necesite tu respuesta, aparecerá acá.' },

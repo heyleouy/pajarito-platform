@@ -93,3 +93,12 @@ const syncOnline = () => {
 window.addEventListener('online', syncOnline);
 window.addEventListener('offline', syncOnline);
 syncOnline();
+
+// Search shortcut: Cmd/Ctrl+K jumps to Explorar's search field.
+document.addEventListener('keydown', (e) => {
+  if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'k' || e.altKey || e.shiftKey) return;
+  const field = document.querySelector<HTMLInputElement>('input#q');
+  e.preventDefault();
+  if (field) field.focus();
+  else location.href = '/app/discover#q';
+});

@@ -48,7 +48,10 @@ const en = {
     unreadCount: { one: '{count} unread', other: '{count} unread' },
   },
   nav: {
-    team: 'Team',
+    team: 'My team',
+    settings: 'Settings',
+    searchOrRef: 'Search or REQ-####',
+    pendingCount: '{count} pending',
     home: 'Home',
     discover: 'Discover',
     myDemands: 'My demands',
@@ -160,6 +163,11 @@ const en = {
     marketplaceNew: { one: '{count} new in the last 24 h', other: '{count} new in the last 24 h' },
     quickPublish: 'Publish a demand',
     quickDiscover: 'Discover demands',
+    pendingLead: { one: '{count} proposal is waiting for your reply.', other: '{count} proposals are waiting for your reply.' },
+    allClear: "You're all caught up. Nothing pending right now.",
+    quickInvite: 'Invite a colleague',
+    seeInDiscover: 'See in Discover',
+    newTitle: 'New in the last 24 h',
   },
   taxonomy: {
     category: {
@@ -262,6 +270,10 @@ const en = {
     bedrooms: { zero: 'Studio', one: '{count} bedroom', other: '{count} bedrooms' },
     bedroomsPlus: '{count}+ bedrooms',
     upTo: 'Up to',
+    budgetFrom: 'from {amount}',
+    budgetUpTo: 'up to',
+    proposalSent: 'You already sent a proposal',
+    confidentialShort: 'Confidential',
     confidentialClient: 'Confidential client',
     publishedBy: 'Published by',
     publishedAgo: 'Published {ago}',
@@ -356,8 +368,9 @@ const en = {
     disclaimer: 'Automatic detection helps, but it does not guarantee finding all personal data.',
   },
   discover: {
-    title: 'Find your next opportunity.',
-    lead: 'Browse real estate demands from the professional network.',
+    title: 'Explore',
+    lead: 'What the network’s clients are looking for. Identities always confidential.',
+    typeAll: 'All',
     searchLabel: 'Search demands',
     searchPlaceholder: 'Neighborhood, property type, keyword, or REQ-1042',
     filters: 'Filters',
@@ -391,7 +404,7 @@ const en = {
   },
   myDemands: {
     title: 'My demands',
-    lead: 'Manage your clients’ demands and their proposals.',
+    lead: 'What your clients are looking for, and how many proposals each demand received.',
     tabs: { active: 'Active', draft: 'Drafts', history: 'History', archived: 'Archived' },
     empty: {
       active: { title: 'You have no active demands', body: 'Publish what your client is looking for and start receiving private proposals.' },
@@ -403,7 +416,7 @@ const en = {
   },
   proposal: {
     title: 'Proposals',
-    lead: 'Private, structured interactions with other professionals.',
+    lead: 'What you received on your demands and what you sent to others.',
     tabs: { pending: 'Need action', received: 'Received', sent: 'Sent', matched: 'Accepted', closed: 'Closed' },
     empty: {
       pending: { title: 'Nothing pending', body: 'When a proposal needs your response, it will appear here.' },

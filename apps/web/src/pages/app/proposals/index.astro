@@ -31,7 +31,7 @@ const pendingCount = tab === 'pending' ? rows.length : (await db.listProposals(s
       <p>{t('proposal.lead')}</p>
     </div>
   </div>
-  <nav class="pj-tabs" aria-label={t('proposal.title')} style="margin-bottom: var(--pj-space-5)">
+  <nav class="pj-tabs pj-tabs--line" aria-label={t('proposal.title')} style="margin-bottom: var(--pj-space-5)">
     {
       (Object.keys(TABS) as Tab[]).map((k) => (
         <a class="pj-tab" href={`/app/proposals?tab=${k}${demandFilter ? `&demand=${demandFilter}` : ''}`} aria-current={tab === k ? 'page' : undefined}>

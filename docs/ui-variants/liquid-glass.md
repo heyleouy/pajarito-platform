@@ -81,13 +81,29 @@ Unchanged: `?selected=` drawer with Esc and backdrop close, `#filters-sheet` no-
 
 Hard-coded `#84a39a` Select chevron; narrow name column on mobile Perfil; truncated names on mobile Mi equipo; clipped "Cerradas" tab on tablet (tabs wrap on phones and scroll on tablet); overflow of Conexiones and Detalle de conexión on tablet.
 
-## What was not replicated
+## Round 2: layout parity with the source
+
+Fixed (compared with `renders/` at desktop, tablet and mobile):
+
+- Explorar: header "Explorar" plus the source subtitle; no permanent filter pane; search pill, scope pills, "Filtros" button with the active count opening `#filters-sheet` (dialog on desktop, bottom sheet on phones); a row of property-type chips (links that set `type`); active filters as removable tokens plus "Limpiar todo"; count and sort; grid of 3 columns at 1280 and up, 2 from 768, 1 on phones. The visible "Buscar" button is `.pj-sr-only` (Enter submits).
+- Demand tile: type label in its hue over the location, age at the top right, "desde X" or "hasta" over a large amount, icon facts (bedrooms, purpose, stage), foot with the mono REQ, "Confidencial" / "Tu pedido" / "Ya enviaste propuesta" / status text, and the proposal count. The full title stays the accessible name of the stretched link (`.pj-sr-only`); "Cliente confidencial · category" stays as `.pj-sr-only` text.
+- Shell: sidebar is brand, "Publicar pedido", main nav (counter on Propuestas = pending actions from `dashboard_summary`, on Notificaciones = unread), a bottom group (Mi equipo for org admins, Perfil, Configuración, Administración for super admins), then the user row with sign-out. Top right glass capsule: "Buscar o REQ-####" link to Explorar's search (Cmd/Ctrl+K also jumps there), theme menu, bell.
+- Inicio: date line and greeting, "Acciones pendientes" list with status badges and arrows, quick actions (Publicar pedido; Invitar colega for org admins, to Mi equipo), compact "Actividad reciente", "Nuevos en las últimas 24 h" with up to 3 tiles (the Discover search service with `period=24h`) and "Ver en Explorar".
+- Mis pedidos and Propuestas: underline tabs, 3-column tile grid at 1280 and up, source lead texts.
+
+Not replicated, with the reason:
+
+- Type chips show no counts: no query returns counts per property type, and a per-type count would need a new RPC.
+- Propuestas tabs show no counts, and Inicio no longer shows the four stat tiles or the "En la red" pulse card (the source has neither; the 24 h count moved into the "Nuevos" subtitle).
+- Demand detail page: the source adds a "Cómo funciona una propuesta" stepper, "Pedidos similares" and "Copiar enlace"; these need new data or features. The detail keeps its facts, requirements and the proposal form in the side column.
+- Landing: the source marketing copy, the stacked sample tiles in the hero and the three-step section differ from the shipped copy; copy changes are out of scope for a UI port. Hero art stays the isotype tile.
+- Mis pedidos primary action keeps the label "Nuevo pedido".
+- Admin, Perfil, Configuración, Conexiones, Notificaciones, Mi equipo, auth and error pages: restyled in round 1 with the shared tokens, glass and tile components; not re-laid out one by one beyond the shell. Admin was not captured in round 2 (see the report).
+
+## Other items not replicated
 
 - Framer-motion springs (layout-animated segmented indicator, staggered card entry): CSS transitions only, to keep the app free of JS animation.
-- ⌘K search capsule in the top bar: `main` has no command palette, and adding one is a feature.
-- Filters only through a sheet at every width: the working filter pane at 1024 and up stays, since it is a tested feature; below 1024 it is the sheet.
-- Explorar chips row with counts per type and the "Ordenar" pill inside the panel: needs new queries; the existing filter form and chips cover the same choices.
-- Inicio "Acciones pendientes" card, quick actions and "Nuevos en las últimas 24 h" tiles: the page keeps its current data (stats, pending list, pulse, activity) restyled; no new data fetches.
+- ⌘K is only a shortcut to Explorar's search field, not a command palette.
 - Brand mark: the source draws its own bird on a blue square. The supplied brand-kit isotype is used unchanged on an accent tile.
 - JetBrains Mono: system monospace stack.
 - Design System "Fundamentos" and "Componentes" pages: not an app screen; the showcase site keeps documenting components.

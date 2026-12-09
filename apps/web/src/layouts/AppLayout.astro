@@ -9,6 +9,7 @@ import Icon, { type IconName } from '../components/Icon.astro';
 import Toast from '../components/Toast.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
 import { initials } from '@pajarito/domain';
+import { db } from '../lib/data';
 import type { TKey } from '@pajarito/domain/i18n';
 
 interface Crumb {
@@ -24,16 +25,29 @@ interface Props {
 const { title, crumbs = [], back, wide = false } = Astro.props;
 const { t, viewer } = Astro.locals;
 const path = Astro.url.pathname;
+let pending = 0;
+if (viewer) {
+  try {
+    pending = (await db.dashboard(Astro.locals.supabase)).pending_actions;
+  } catch {
+    pending = 0; // the shell never fails over a counter
+  }
+}
 
-const nav: { href: string; label: TKey; icon: IconName; match: RegExp; count?: number }[] = [
+type NavItem = { href: string; label: TKey; icon: IconName; match: RegExp; count?: number; countLabel?: 'nav.pendingCount' };
+const nav: NavItem[] = [
   { href: '/app', label: 'nav.home', icon: 'house', match: /^\/app\/?$/ },
   { href: '/app/discover', label: 'nav.discover', icon: 'compass', match: /^\/app\/(discover|demands\/(?!new))/ },
   { href: '/app/my-demands', label: 'nav.myDemands', icon: 'file-text', match: /^\/app\/(my-demands|demands\/new)/ },
-  { href: '/app/proposals', label: 'nav.proposals', icon: 'send', match: /^\/app\/proposals/ },
+  { href: '/app/proposals', label: 'nav.proposals', icon: 'send', match: /^\/app\/proposals/, count: pending, countLabel: 'nav.pendingCount' },
   { href: '/app/connections', label: 'nav.connections', icon: 'handshake', match: /^\/app\/connections/ },
   { href: '/app/notifications', label: 'nav.notifications', icon: 'bell', match: /^\/app\/notifications/, count: viewer?.unread ?? 0 },
+];
+const secondary: NavItem[] = [
   ...(viewer?.orgRole === 'org_admin' ? [{ href: '/app/team', label: 'nav.team' as TKey, icon: 'users' as IconName, match: /^\/app\/team/ }] : []),
-  { href: '/app/profile', label: 'nav.account', icon: 'user', match: /^\/app\/(profile|settings)/ },
+  { href: '/app/profile', label: 'nav.profile', icon: 'user', match: /^\/app\/profile/ },
+  { href: '/app/settings', label: 'nav.settings', icon: 'settings', match: /^\/app\/settings/ },
+  ...(viewer?.isAdmin ? [{ href: '/admin', label: 'nav.admin' as TKey, icon: 'shield-user' as IconName, match: /^\/admin/ }] : []),
 ];
 const mobileNav: { href: string; label: TKey; icon: IconName; match: RegExp; publish?: boolean }[] = [
   { href: '/app', label: 'nav.home', icon: 'house', match: /^\/app\/?$|^\/app\/(connections|notifications)/ },
@@ -59,26 +73,36 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
               <Icon name={item.icon} />
               <span class="pj-nav__label">{t(item.label)}</span>
               {item.count ? (
-                <span class="pj-count" aria-label={t('common.unreadCount', { count: item.count })}>
+                <span
+                  class="pj-count"
+                  aria-label={item.countLabel ? t(item.countLabel, { count: item.count }) : t('common.unreadCount', { count: item.count })}
+                >
                   {item.count > 99 ? '99+' : item.count}
                 </span>
               ) : null}
             </a>
           ))
         }
-        {
-          viewer?.isAdmin && (
-            <>
-              <span class="pj-nav__group-label">{t('nav.admin')}</span>
-              <a class="pj-nav__link" href="/admin" aria-current={current(/^\/admin/)} title={t('nav.admin')}>
-                <Icon name="shield-user" />
-                <span class="pj-nav__label">{t('nav.admin')}</span>
-              </a>
-            </>
-          )
-        }
       </nav>
       <div class="pj-sidebar__foot">
+        <nav class="pj-nav pj-nav--secondary" aria-label={t('nav.account')}>
+          {
+            secondary.map((item) => (
+              <a class="pj-nav__link" href={item.href} aria-current={current(item.match)} title={t(item.label)}>
+                <Icon name={item.icon} />
+                <span class="pj-nav__label">{t(item.label)}</span>
+                {item.count ? (
+                  <span
+                    class="pj-count"
+                    aria-label={item.countLabel ? t(item.countLabel, { count: item.count }) : t('common.unreadCount', { count: item.count })}
+                  >
+                    {item.count > 99 ? '99+' : item.count}
+                  </span>
+                ) : null}
+              </a>
+            ))
+          }
+        </nav>
         {
           viewer && (
             <div class="pj-sidebar__user">
@@ -89,14 +113,14 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
                 <b>{viewer.displayName}</b>
                 <small>{t(`taxonomy.category.${viewer.category}` as TKey)}</small>
               </div>
+              <form method="post" action="/logout" class="pj-sidebar__signout">
+                <button class="pj-icon-btn" type="submit" title={t('common.signOut')} aria-label={t('common.signOut')}>
+                  <Icon name="logout" />
+                </button>
+              </form>
             </div>
           )
         }
-        <form method="post" action="/logout">
-          <button class="pj-nav__link pj-nav__button" type="submit" title={t('common.signOut')}>
-            <Icon name="logout" /><span class="pj-nav__label">{t('common.signOut')}</span>
-          </button>
-        </form>
       </div>
     </aside>
 
@@ -124,6 +148,9 @@ const current = (m: RegExp) => (m.test(path) ? 'page' : undefined);
           }
         </div>
         <div class="pj-topbar__actions">
+          <a class="pj-topbar__search" href="/app/discover#q" data-focus-search>
+            <Icon name="search" size={18} /><span>{t('nav.searchOrRef')}</span><kbd aria-hidden="true">⌘K</kbd>
+          </a>
           <ThemeToggle />
           <a
             class="pj-icon-btn"

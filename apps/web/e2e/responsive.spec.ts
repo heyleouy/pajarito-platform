@@ -79,12 +79,16 @@ for (const width of [1024, 1440]) {
   });
 }
 
-test('filter panel content stays inside the panel', async ({ browser }) => {
+test('filters sheet content stays inside the sheet', async ({ browser }) => {
   const { page, context } = await pageAs(browser, 'b', { viewport: { width: 1280, height: 900 } });
   await page.goto('/app/discover');
-  const overflow = await page.locator('.pj-filters-pane').evaluate((pane) => {
-    const right = pane.getBoundingClientRect().right;
-    return Math.max(0, ...[...pane.querySelectorAll('*')].map((el) => el.getBoundingClientRect().right - right));
+  await expect(page.locator('.pj-filters-pane')).toHaveCount(0);
+  await page.getByRole('link', { name: /Filtros/ }).click();
+  const sheet = page.locator('#filters-sheet');
+  await expect(sheet).toBeVisible();
+  const overflow = await sheet.evaluate((el) => {
+    const right = el.getBoundingClientRect().right;
+    return Math.max(0, ...[...el.querySelectorAll('*')].map((node) => node.getBoundingClientRect().right - right));
   });
   expect(overflow).toBeLessThanOrEqual(0);
   await context.close();

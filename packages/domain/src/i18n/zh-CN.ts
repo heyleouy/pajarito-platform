@@ -48,7 +48,10 @@ const zh = {
     unreadCount: { one: '{count} 条未读', other: '{count} 条未读' },
   },
   nav: {
-    team: '团队',
+    team: '我的团队',
+    settings: '设置',
+    searchOrRef: '搜索或 REQ-####',
+    pendingCount: '{count} 项待办',
     home: '首页',
     discover: '发现',
     myDemands: '我的需求',
@@ -160,6 +163,11 @@ const zh = {
     marketplaceNew: { one: '过去 24 小时新增 {count} 条', other: '过去 24 小时新增 {count} 条' },
     quickPublish: '发布需求',
     quickDiscover: '发现需求',
+    pendingLead: { one: '{count} 条提案等待你的回复。', other: '{count} 条提案等待你的回复。' },
+    allClear: '你已处理完毕，暂无待办。',
+    quickInvite: '邀请同事',
+    seeInDiscover: '在探索中查看',
+    newTitle: '最近 24 小时新增',
   },
   taxonomy: {
     category: {
@@ -248,6 +256,10 @@ const zh = {
     bedrooms: { zero: '开间', one: '{count} 间卧室', other: '{count} 间卧室' },
     bedroomsPlus: '{count} 间以上卧室',
     upTo: '最高',
+    budgetFrom: '{amount} 起',
+    budgetUpTo: '最高',
+    proposalSent: '你已发送提案',
+    confidentialShort: '保密',
     confidentialClient: '保密客户',
     publishedBy: '发布者',
     publishedAgo: '{ago}发布',
@@ -341,8 +353,9 @@ const zh = {
     disclaimer: '自动检测有所帮助，但不能保证找出所有个人信息。',
   },
   discover: {
-    title: '找到你的下一个商机。',
-    lead: '浏览专业人士网络中的房产需求。',
+    title: '探索',
+    lead: '网络中客户正在寻找的需求。身份始终保密。',
+    typeAll: '全部',
     searchLabel: '搜索需求',
     searchPlaceholder: '区域、房产类型、关键词或 REQ-1042',
     filters: '筛选',
@@ -376,7 +389,7 @@ const zh = {
   },
   myDemands: {
     title: '我的需求',
-    lead: '管理你客户的需求及其提案。',
+    lead: '你的客户在寻找什么，以及每个需求收到了多少提案。',
     tabs: { active: '活跃', draft: '草稿', history: '历史', archived: '已归档' },
     empty: {
       active: { title: '你没有活跃需求', body: '发布客户的购房需求，开始接收私密提案。' },
@@ -388,7 +401,7 @@ const zh = {
   },
   proposal: {
     title: '提案',
-    lead: '与其他专业人士进行私密、结构化的互动。',
+    lead: '你在需求上收到的和你发给他人的提案。',
     tabs: { pending: '待处理', received: '已收到', sent: '已发送', matched: '已接受', closed: '已关闭' },
     empty: {
       pending: { title: '没有待处理事项', body: '有提案需要你回复时，会显示在这里。' },

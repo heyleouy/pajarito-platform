@@ -74,3 +74,6 @@ for (const form of document.querySelectorAll<HTMLFormElement>('[data-filter-form
   form.addEventListener('change', sync);
   sync();
 }
+
+// Arriving from the shell's search link (#q): focus the search field.
+if (location.hash === '#q') document.querySelector<HTMLInputElement>('input#q')?.focus();

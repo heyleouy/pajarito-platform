@@ -48,7 +48,10 @@ const pt = {
     unreadCount: { one: '{count} não lida', other: '{count} não lidas' },
   },
   nav: {
-    team: 'Equipe',
+    team: 'Minha equipe',
+    settings: 'Configurações',
+    searchOrRef: 'Buscar ou REQ-####',
+    pendingCount: '{count} pendentes',
     home: 'Início',
     discover: 'Explorar',
     myDemands: 'Meus pedidos',
@@ -161,6 +164,11 @@ const pt = {
     marketplaceNew: { one: '{count} novo nas últimas 24 h', other: '{count} novos nas últimas 24 h' },
     quickPublish: 'Publicar um pedido',
     quickDiscover: 'Explorar pedidos',
+    pendingLead: { one: '{count} proposta aguarda sua resposta.', other: '{count} propostas aguardam sua resposta.' },
+    allClear: 'Você está em dia. Nada pendente por enquanto.',
+    quickInvite: 'Convidar colega',
+    seeInDiscover: 'Ver em Explorar',
+    newTitle: 'Novos nas últimas 24 h',
   },
   taxonomy: {
     category: {
@@ -263,6 +271,10 @@ const pt = {
     bedrooms: { zero: 'Studio', one: '{count} quarto', other: '{count} quartos' },
     bedroomsPlus: '{count}+ quartos',
     upTo: 'Até',
+    budgetFrom: 'a partir de {amount}',
+    budgetUpTo: 'até',
+    proposalSent: 'Você já enviou proposta',
+    confidentialShort: 'Confidencial',
     confidentialClient: 'Cliente confidencial',
     publishedBy: 'Publicado por',
     publishedAgo: 'Publicado {ago}',
@@ -356,8 +368,9 @@ const pt = {
     disclaimer: 'A detecção automática ajuda, mas não garante encontrar todos os dados pessoais.',
   },
   discover: {
-    title: 'Encontre sua próxima oportunidade.',
-    lead: 'Explore pedidos imobiliários da rede profissional.',
+    title: 'Explorar',
+    lead: 'O que os clientes da rede estão buscando. Identidades sempre confidenciais.',
+    typeAll: 'Todos',
     searchLabel: 'Buscar pedidos',
     searchPlaceholder: 'Bairro, tipo de imóvel, palavra-chave ou REQ-1042',
     filters: 'Filtros',
@@ -398,7 +411,7 @@ const pt = {
   },
   myDemands: {
     title: 'Meus pedidos',
-    lead: 'Gerencie os pedidos dos seus clientes e as propostas recebidas.',
+    lead: 'O que seus clientes buscam e quantas propostas cada pedido recebeu.',
     tabs: { active: 'Ativos', draft: 'Rascunhos', history: 'Histórico', archived: 'Arquivados' },
     empty: {
       active: { title: 'Você não tem pedidos ativos', body: 'Publique o que seu cliente procura e comece a receber propostas privadas.' },
@@ -410,7 +423,7 @@ const pt = {
   },
   proposal: {
     title: 'Propostas',
-    lead: 'Interações privadas e estruturadas com outros profissionais.',
+    lead: 'O que você recebeu nos seus pedidos e o que enviou a outros.',
     tabs: { pending: 'Exigem ação', received: 'Recebidas', sent: 'Enviadas', matched: 'Aceitas', closed: 'Encerradas' },
     empty: {
       pending: { title: 'Nada pendente', body: 'Quando uma proposta precisar da sua resposta, ela aparecerá aqui.' },
