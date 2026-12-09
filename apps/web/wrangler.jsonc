@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pajarito",
+  "main": "dist/_worker.js/index.js",
+  "compatibility_date": "2026-12-09",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "./dist", "binding": "ASSETS" },
+  "routes": [
+    { "pattern": "pajarito.uy", "custom_domain": true },
+    { "pattern": "www.pajarito.uy", "custom_domain": true },
+  ],
+  "observability": { "enabled": true },
+  // Secrets and per-environment values are NOT here. See docs/DEPLOYMENT.md, "Cloudflare Workers".
+}

@@ -18,3 +18,5 @@ apps/web/visual-qa/
 
 # Demo video build output
 apps/web/demo-video/out/
+.wrangler/
+.dev.vars

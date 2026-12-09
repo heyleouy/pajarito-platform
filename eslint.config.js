@@ -9,6 +9,7 @@ export default tseslint.config(
       '**/dist/**',
       '**/.astro/**',
       '**/node_modules/**',
+      '**/.wrangler/**',
       'apps/web/playwright-report/**',
       'apps/web/test-results/**',
       'apps/web/visual-qa/**',

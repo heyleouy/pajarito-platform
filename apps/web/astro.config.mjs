@@ -1,10 +1,10 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
-import node from '@astrojs/node';
+import cloudflare from '@astrojs/cloudflare';
 
 export default defineConfig({
   output: 'server',
-  adapter: node({ mode: 'standalone' }),
+  adapter: cloudflare({ platformProxy: { enabled: false } }),
   server: { host: '127.0.0.1', port: 4400 },
   // Rejects cross-origin form POSTs (CSRF) for every on-demand route.
   // CSRF is enforced by our own same-origin guard in src/middleware.ts (identical in dev and prod,

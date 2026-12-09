@@ -15,7 +15,15 @@ const schema = z.object({
   PAJARITO_ENV: z.enum(['local', 'pilot', 'production']).default('local'),
 });
 
-const source = { ...import.meta.env, ...(typeof process !== 'undefined' ? process.env : {}) };
+/**
+ * Workers: vars and secrets come from the Cloudflare env binding. Node (tests, dev, preview):
+ * the module does not exist, so the process environment is the only source.
+ */
+const cloudflareEnv: Record<string, unknown> = await import('cloudflare:workers').then(
+  (m) => m.env as Record<string, unknown>,
+  () => ({}),
+);
+const source = { ...import.meta.env, ...(typeof process !== 'undefined' ? process.env : {}), ...cloudflareEnv };
 const parsed = schema.safeParse(source);
 if (!parsed.success) {
   // Names only; values are never logged.

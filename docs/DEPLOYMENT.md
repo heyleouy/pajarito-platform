@@ -1,8 +1,8 @@
 # Deployment
 
-> **No deployment has happened.** Nothing is published, no pilot project exists, and no real invitations have been sent. External deployment requires explicit founder approval (Phase 06 gate, [ROADMAP.md](ROADMAP.md)).
+> **Deployment status.** The founder approved a demo deployment on https://pajarito.uy on 2026-12-09. The app is built for Cloudflare Workers (see [Cloudflare Workers](#cloudflare-workers)); whether the Worker is live is an operator action, not recorded in this repository. The demo is not the pilot: no pilot project exists and no real invitations have been sent. The pilot still requires explicit founder approval (Phase 06 gate, [ROADMAP.md](ROADMAP.md)).
 
-This document covers the local environment, which is the only one in use, and a checklist for a future deploy.
+This document covers the local environment, the Cloudflare Workers deploy of the demo, and a checklist for the pilot.
 
 ## Local environment
 
@@ -59,25 +59,26 @@ Every data set is applied with `psql`, not by `supabase db reset`, because `[db.
 
 ### Scripts (`package.json`)
 
-| Script                      | Command                                                                             |
-| --------------------------- | ----------------------------------------------------------------------------------- |
-| `pnpm dev`                  | Design-system build, then `astro dev --port 4400 --host 127.0.0.1` in `apps/web`    |
-| `pnpm build`                | Design-system build, then `astro build`                                             |
-| `pnpm preview`              | `node --env-file-if-exists=../../.env ./dist/server/entry.mjs`                      |
-| `pnpm db:start` / `db:stop` | `supabase start` / `supabase stop`                                                  |
-| `pnpm db:reset`             | `supabase db reset && pnpm db:seed`                                                 |
-| `pnpm db:seed`              | `./scripts/db-seed.sh` (super admin from `.env`)                                    |
-| `pnpm db:reset:test`        | `supabase db reset && pnpm db:seed:test` (`psql` with `supabase/fixtures/test.sql`) |
-| `pnpm db:seed:demo`         | `bash scripts/db-seed-demo.sh` (optional demo data, local only)                     |
-| `pnpm db:unseed:demo`       | `bash scripts/db-unseed-demo.sh` (removes only the demo data, local only)           |
-| `pnpm typecheck`            | `pnpm -r typecheck` (`astro check`, `tsc --noEmit`)                                 |
-| `pnpm lint`                 | `eslint . && prettier --check .`                                                    |
-| `pnpm format`               | `prettier --write .`                                                                |
-| `pnpm test`                 | Domain unit tests (Vitest)                                                          |
-| `pnpm test:integration`     | Vitest against the local database                                                   |
-| `pnpm test:e2e`             | Playwright (resets and re-seeds the local DB first unless `E2E_SKIP_RESET=1`)       |
-| `pnpm test:screenshots`     | Playwright visual QA matrix (`SCREENSHOTS=1 E2E_SKIP_RESET=1`)                      |
-| `pnpm check`                | typecheck → lint → test → build                                                     |
+| Script                      | Command                                                                                |
+| --------------------------- | -------------------------------------------------------------------------------------- |
+| `pnpm dev`                  | Design-system build, then `astro dev --port 4400 --host 127.0.0.1` in `apps/web`       |
+| `pnpm build`                | Design-system build, then `astro build`                                                |
+| `pnpm preview`              | `wrangler dev` on the built Worker (`HOST`, `PORT`, `APP_URL` env; reads `../../.env`) |
+| `pnpm deploy`               | `pnpm build && wrangler deploy` in `apps/web` (operator only)                          |
+| `pnpm db:start` / `db:stop` | `supabase start` / `supabase stop`                                                     |
+| `pnpm db:reset`             | `supabase db reset && pnpm db:seed`                                                    |
+| `pnpm db:seed`              | `./scripts/db-seed.sh` (super admin from `.env`)                                       |
+| `pnpm db:reset:test`        | `supabase db reset && pnpm db:seed:test` (`psql` with `supabase/fixtures/test.sql`)    |
+| `pnpm db:seed:demo`         | `bash scripts/db-seed-demo.sh` (optional demo data, local only)                        |
+| `pnpm db:unseed:demo`       | `bash scripts/db-unseed-demo.sh` (removes only the demo data, local only)              |
+| `pnpm typecheck`            | `pnpm -r typecheck` (`astro check`, `tsc --noEmit`)                                    |
+| `pnpm lint`                 | `eslint . && prettier --check .`                                                       |
+| `pnpm format`               | `prettier --write .`                                                                   |
+| `pnpm test`                 | Domain unit tests (Vitest)                                                             |
+| `pnpm test:integration`     | Vitest against the local database                                                      |
+| `pnpm test:e2e`             | Playwright (resets and re-seeds the local DB first unless `E2E_SKIP_RESET=1`)          |
+| `pnpm test:screenshots`     | Playwright visual QA matrix (`SCREENSHOTS=1 E2E_SKIP_RESET=1`)                         |
+| `pnpm check`                | typecheck → lint → test → build                                                        |
 
 ESLint (`eslint.config.js`) and Prettier (`.prettierrc.json`) are configured; CI is defined in `.github/workflows/ci.yml` (not yet run on GitHub).
 
@@ -102,6 +103,34 @@ All variables are read on the server only (`apps/web/src/lib/env.ts` validates t
 
 `apps/web/astro.config.mjs` loads env files from the repository root (`envDir: '../..'`).
 
+`lib/env.ts` merges `import.meta.env`, `process.env` and, on Workers, the Cloudflare env binding (`cloudflare:workers`), then validates the result with zod. On Node (tests, `astro dev`) the binding module does not exist and is skipped.
+
+## Cloudflare Workers
+
+`apps/web` uses `@astrojs/cloudflare` (the 12.x line, which supports Astro 5). `pnpm build` writes the Worker to `apps/web/dist/_worker.js/` and the static assets to `apps/web/dist/`. `apps/web/wrangler.jsonc` names the Worker `pajarito`, enables `nodejs_compat` and observability, serves `dist/` through Workers static assets, and routes the custom domains `pajarito.uy` and `www.pajarito.uy`. Secrets are not in that file.
+
+Deploy, run from `apps/web` by the operator (needs `wrangler login` on the account that owns the `pajarito.uy` zone):
+
+```sh
+cd apps/web
+pnpm build                       # builds the design system, then the Worker
+pnpm exec wrangler deploy --dry-run   # optional: checks bundling only
+# First deploy: create the Worker before setting secrets
+pnpm exec wrangler deploy
+# Set each secret (prompts for the value; never put it on the command line)
+for name in SUPABASE_URL SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY APP_URL MAIL_FROM RESEND_API_KEY PAJARITO_ENV; do
+  pnpm exec wrangler secret put "$name"
+done
+```
+
+Values for the demo: `APP_URL=https://pajarito.uy`, `PAJARITO_ENV=pilot` (non-local enables `Secure` cookies and HSTS), `MAIL_FROM` a sender on a domain verified in Resend. Leave `MAIL_UI_URL`, `TRUST_PROXY`, `DATABASE_URL` and `SEED_*` unset: the first is local-only, and the client address comes from Cloudflare. `wrangler secret put` deploys a new version at once, so the app returns 500 until the required three Supabase variables and `APP_URL` exist. To stage them without a rollout, use `wrangler versions secret put`.
+
+Custom domains: `custom_domain: true` makes `wrangler deploy` create the DNS records and certificates for `pajarito.uy` and `www.pajarito.uy`. The zone must be on the same Cloudflare account, and no existing DNS record may use either hostname, or the deploy fails. Add `https://pajarito.uy/auth/callback` to the Supabase Auth redirect URLs and set the Supabase Site URL to `https://pajarito.uy`.
+
+Limits: the free plan allows 3 MiB compressed per Worker (the build is about 0.45 MiB gzip). The in-memory throttle in `lib/http.ts` is per isolate, so on Workers it is a best-effort brake, not a global limit.
+
+Local run of the built Worker: `PORT=4412 pnpm preview` serves it with `wrangler dev` against the local stack, reading `.env`.
+
 ## Production checklist (future)
 
 Not executed. Use this when the founders authorize Phase 06.
@@ -110,7 +139,7 @@ Not executed. Use this when the founders authorize Phase 06.
 
 - [ ] Founder authorization recorded (scope, budget, data policy).
 - [ ] Dedicated Supabase project for the pilot in `sa-east-1` (never reuse local keys; no production data in development).
-- [ ] Hosting on Cloudflare Workers. The app still uses `@astrojs/node`, so first switch `apps/web` to the Cloudflare adapter. `lib/mail.ts` already sends mail over HTTP, which works on Workers.
+- [x] Hosting on Cloudflare Workers: `apps/web` uses the Cloudflare adapter (see [Cloudflare Workers](#cloudflare-workers)).
 - [ ] Resend account with a verified sending domain.
 - [ ] Domain and TLS. Set `APP_URL` to the public HTTPS origin.
 
